@@ -21,7 +21,7 @@ export const routes: AppRoute[] = [
   { path: '/training', Page: ModelTraining },
   { path: '/evaluation', label: 'Model Results', Page: ModelEvaluation },
   { path: '/feature-importance', Page: FeatureImportance },
-  { path: '/personal-info', label: 'Prediction', Page: PersonalInfo },
+  { path: '/personal-info', Page: PersonalInfo },
   { path: '/assessment', Page: Assessment },
-  { path: '/prediction-result', Page: PredictionResult },
+  { path: '/prediction-result', label: 'Prediction', Page: PredictionResult },
 ];

@@ -9,7 +9,7 @@ export default function App() {
       <Navbar />
       <main>
         <Routes>
-          <Route path="/prediction" element={<Navigate to="/personal-info" replace />} />
+          <Route path="/prediction" element={<Navigate to="/prediction-result" replace />} />
           {routes.map(({ path, Page }) => (
             <Route key={path} path={path} element={<Page />} />
           ))}
