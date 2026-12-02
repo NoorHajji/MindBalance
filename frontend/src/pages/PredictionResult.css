@@ -41,20 +41,11 @@ main:has(.prediction-result) {
   box-shadow: -6px 0 24px #4c1d950a;
 }
 
-.prediction-kicker, .prediction-level, .prediction-card h2,
+.prediction-level, .prediction-card h2,
 .prediction-check, .prediction-factors li, .prediction-recommendations li {
   display: flex;
   align-items: center;
   gap: 0.65rem;
-}
-
-.prediction-kicker {
-  width: fit-content;
-  border-radius: 1rem;
-  padding: 0.55rem 0.95rem;
-  background: #ebdefb;
-  color: #4413aa;
-  font-weight: 700;
 }
 
 .prediction-check {

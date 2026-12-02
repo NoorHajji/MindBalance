@@ -88,11 +88,6 @@ export default function PredictionResult() {
       </div>
 
       <div className="prediction-panel">
-        <div className="prediction-kicker">
-          <span className="prediction-check"><Check size={16} aria-hidden="true" /></span>
-          Your Prediction Result
-        </div>
-
         <div className="prediction-headline">
           <h1 ref={titleRef} tabIndex={-1}>Your Social Media Addiction Level</h1>
           <span className="prediction-level" data-level={result.level.toLowerCase()}>
