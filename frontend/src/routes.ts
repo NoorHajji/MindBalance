@@ -4,14 +4,24 @@ import DataAnalysis from './pages/DataAnalysis';
 import ModelTraining from './pages/ModelTraining';
 import ModelEvaluation from './pages/ModelEvaluation';
 import FeatureImportance from './pages/FeatureImportance';
-import Prediction from './pages/Prediction';
+import PersonalInfo from './pages/PersonalInfo';
+import Assessment from './pages/Assessment';
+import PredictionResult from './pages/PredictionResult';
 
-export const routes = [
+type AppRoute = {
+  path: string;
+  label?: string;
+  Page: typeof Home;
+};
+
+export const routes: AppRoute[] = [
   { path: '/', label: 'Home', Page: Home },
-  { path: '/dataset', label: 'Dataset Explorer', Page: DatasetExplorer },
-  { path: '/analysis', label: 'Data Analysis', Page: DataAnalysis },
-  { path: '/training', label: 'Model Training', Page: ModelTraining },
-  { path: '/evaluation', label: 'Model Evaluation', Page: ModelEvaluation },
-  { path: '/feature-importance', label: 'Feature Importance', Page: FeatureImportance },
-  { path: '/prediction', label: 'Prediction', Page: Prediction },
+  { path: '/dataset', label: 'Explore Data', Page: DatasetExplorer },
+  { path: '/analysis', Page: DataAnalysis },
+  { path: '/training', Page: ModelTraining },
+  { path: '/evaluation', label: 'Model Results', Page: ModelEvaluation },
+  { path: '/feature-importance', Page: FeatureImportance },
+  { path: '/personal-info', label: 'Prediction', Page: PersonalInfo },
+  { path: '/assessment', Page: Assessment },
+  { path: '/prediction-result', Page: PredictionResult },
 ];

@@ -6,7 +6,7 @@ export default function Navbar() {
     <header className="site-header">
       <Link className="brand" to="/">MindBalance</Link>
       <nav aria-label="Main navigation">
-        {routes.map(({ path, label }) => (
+        {routes.filter(({ label }) => label).map(({ path, label }) => (
           <NavLink key={path} to={path} end>{label}</NavLink>
         ))}
       </nav>
