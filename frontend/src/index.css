@@ -1,56 +1,67 @@
+@import url('https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700;800&family=Manrope:wght@400;500;600;700;800&display=swap');
+
 :root {
-  font-family: system-ui, sans-serif;
-  color: #183342;
-  background: #f4f8f7;
+  font-family: 'DM Sans', sans-serif;
+  color: #21143d;
+  background: #fcf9ff;
+  font-synthesis: none;
+  text-rendering: optimizeLegibility;
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+  font-optical-sizing: auto;
+  font-weight: 400;
+  --ink: #21143d;
+  --muted: #615974;
+  --purple: #7541c6;
+  --lavender: #a779e7;
+  --line: #ebdef7;
+}
+
+* {
+  box-sizing: border-box;
 }
 
 body {
+  min-width: 320px;
+  min-height: 100vh;
   margin: 0;
+  background:
+    radial-gradient(ellipse at 79% 28%, rgba(234, 216, 255, 0.44), transparent 36%),
+    linear-gradient(180deg, #fdfaff 0%, #fbf7ff 66%, #f6edff 100%);
 }
 
-.site-header {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 1rem 2rem;
-  padding: 1rem clamp(1rem, 4vw, 3rem);
-  background: white;
-  border-bottom: 1px solid #d7e5e1;
-}
-
-.brand {
-  color: #174c40;
-  font-size: 1.25rem;
-  font-weight: 750;
-  text-decoration: none;
-}
-
-nav {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 0.4rem;
-}
-
-nav a {
-  padding: 0.45rem 0.65rem;
-  border-radius: 0.4rem;
+a {
   color: inherit;
-  text-decoration: none;
 }
 
-nav a:hover,
-nav a[aria-current="page"] {
-  background: #e0f0ea;
-  color: #174c40;
+button,
+a {
+  -webkit-tap-highlight-color: transparent;
 }
 
 main {
-  max-width: 68rem;
-  margin: 0 auto;
-  padding: clamp(1.25rem, 5vw, 4rem);
+  max-width: 100%;
+  margin: 0;
+  padding: 0;
 }
 
 .page-header p {
   max-width: 60ch;
   line-height: 1.6;
+}
+
+:root[data-theme='dark'] {
+  color: #f0e8f8;
+  background: #191321;
+  --ink: #f0e8f8;
+  --muted: #c4b5d2;
+  --purple: #b18ae9;
+  --lavender: #c8a9f1;
+  --line: #3b2c4c;
+}
+
+:root[data-theme='dark'] body {
+  background:
+    radial-gradient(ellipse at 79% 28%, rgba(101, 64, 137, 0.2), transparent 36%),
+    linear-gradient(180deg, #191321 0%, #20182b 66%, #261b33 100%);
 }

@@ -1,4 +1,4 @@
-import { Link, Route, Routes } from 'react-router-dom';
+import { Link, Navigate, Route, Routes } from 'react-router-dom';
 import Navbar from './components/Navbar';
 import PageHeader from './components/PageHeader';
 import { routes } from './routes';
@@ -9,6 +9,7 @@ export default function App() {
       <Navbar />
       <main>
         <Routes>
+          <Route path="/prediction" element={<Navigate to="/prediction-result" replace />} />
           {routes.map(({ path, Page }) => (
             <Route key={path} path={path} element={<Page />} />
           ))}
