@@ -91,7 +91,6 @@ export default function Prediction() {
   const navigate = useNavigate();
   const [step, setStep] = useState<1 | 2>(1);
   const [error, setError] = useState<string>('');
-  const [submittedMessage, setSubmittedMessage] = useState<string>('');
 
   const [formData, setFormData] = useState<FormData>({
     fullName: '',
@@ -111,7 +110,6 @@ export default function Prediction() {
   const handleChange = (field: keyof FormData, value: string) => {
     setFormData((prev) => ({ ...prev, [field]: value }));
     if (error) setError('');
-    if (submittedMessage) setSubmittedMessage('');
   };
 
   const handleSelectMood = (moodId: string, defaultScore: string) => {
@@ -121,7 +119,6 @@ export default function Prediction() {
       mentalScore: defaultScore,
     }));
     if (error) setError('');
-    if (submittedMessage) setSubmittedMessage('');
   };
 
   const handleContinue = () => {
@@ -177,9 +174,7 @@ export default function Prediction() {
 
     setError('');
     sessionStorage.setItem('mindbalance_prediction_input', JSON.stringify(formData));
-    setSubmittedMessage(
-      `Assessment submitted for ${formData.fullName}! Ready to display Your Prediction Result.`
-    );
+    navigate('/prediction-result');
   };
 
   const completedFields = [
@@ -669,9 +664,6 @@ export default function Prediction() {
                 </div>
 
                 {error && <div className="pred-error">{error}</div>}
-                {submittedMessage && (
-                  <div className="pred-success-toast">{submittedMessage}</div>
-                )}
               </div>
             )}
           </div>
@@ -695,7 +687,6 @@ export default function Prediction() {
                   onClick={() => {
                     setStep(1);
                     setError('');
-                    setSubmittedMessage('');
                   }}
                 >
                   ← Back

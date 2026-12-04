@@ -1,0 +1,469 @@
+/* Explore Data Page Styles - Cohesive Royal Violet 3D Theme */
+.eda-wrapper,
+.eda-wrapper * {
+  box-sizing: border-box;
+}
+
+.eda-wrapper::before {
+  content: '';
+  position: fixed;
+  inset: 0;
+  background: radial-gradient(circle at 22% 18%, #eee8ff 0%, #e5dcfb 48%, #f3effd 100%);
+  z-index: -1;
+}
+
+.eda-wrapper {
+  width: 100%;
+  min-height: calc(100vh - 76px);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 2.5rem 2rem;
+  font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+  position: relative;
+}
+
+.eda-card {
+  background: #ffffff;
+  width: 100%;
+  max-width: 1320px;
+  border-radius: 30px;
+  border: 1.5px solid rgba(104, 82, 214, 0.34);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.95),
+    0 0 28px rgba(104, 82, 214, 0.22),
+    0 0 65px rgba(91, 70, 184, 0.13),
+    0 28px 56px -12px rgba(38, 25, 85, 0.18);
+  padding: 2.85rem 3.25rem;
+  display: flex;
+  flex-direction: column;
+  gap: 2.1rem;
+  animation: fadeSlideUp 0.35s cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+@keyframes fadeSlideUp {
+  from {
+    opacity: 0;
+    transform: translateY(10px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+/* Header */
+.eda-header {
+  display: flex;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: 1.5rem;
+  flex-wrap: wrap;
+}
+
+.eda-header-text {
+  max-width: 740px;
+}
+
+.eda-badge {
+  display: inline-block;
+  background: #efeaff;
+  color: #5b46b8;
+  font-size: 0.82rem;
+  font-weight: 700;
+  padding: 0.38rem 1.1rem;
+  border-radius: 999px;
+  margin-bottom: 0.7rem;
+}
+
+.eda-title {
+  font-size: 2.15rem;
+  font-weight: 800;
+  color: #1f1b38;
+  margin: 0 0 0.5rem 0;
+  letter-spacing: -0.02em;
+}
+
+.eda-title span {
+  color: #5b46b8;
+  position: relative;
+  display: inline-block;
+}
+
+.eda-title span::after {
+  content: '';
+  position: absolute;
+  left: 0;
+  bottom: 2px;
+  width: 100%;
+  height: 4px;
+  background: #c4b8f7;
+  border-radius: 4px;
+}
+
+.eda-subtitle {
+  font-size: 0.95rem;
+  line-height: 1.62;
+  color: #524c6e;
+  margin: 0;
+}
+
+.eda-dataset-pill {
+  background: #f5f3ff;
+  border: 1.5px solid #dcd3ff;
+  color: #3b2d7a;
+  font-size: 0.8rem;
+  font-weight: 700;
+  padding: 0.55rem 1.05rem;
+  border-radius: 14px;
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+}
+
+/* 4 KPI Summary Cards */
+.eda-kpis {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 1.15rem;
+}
+
+.eda-kpi-card {
+  background: #f9f8fc;
+  border: 1.5px solid #e6e2f5;
+  border-radius: 20px;
+  padding: 1.25rem 1.35rem;
+  display: flex;
+  align-items: center;
+  gap: 1rem;
+  transition: transform 0.2s ease, border-color 0.2s ease, box-shadow 0.2s ease;
+}
+
+.eda-kpi-card:hover {
+  transform: translateY(-2px);
+  border-color: #b4a7eb;
+  background: #ffffff;
+  box-shadow: 0 10px 24px rgba(91, 70, 184, 0.09);
+}
+
+.eda-kpi-icon {
+  width: 44px;
+  height: 44px;
+  border-radius: 13px;
+  background: #efeaff;
+  color: #5b46b8;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+}
+
+.eda-kpi-info {
+  display: flex;
+  flex-direction: column;
+  gap: 0.15rem;
+}
+
+.eda-kpi-value {
+  font-size: 1.42rem;
+  font-weight: 800;
+  color: #1f1b38;
+  line-height: 1.2;
+}
+
+.eda-kpi-label {
+  font-size: 0.8rem;
+  font-weight: 600;
+  color: #64607d;
+}
+
+/* Middle Split: Platform Distribution + EDA Insights */
+.eda-mid-grid {
+  display: grid;
+  grid-template-columns: 1.15fr 1fr;
+  gap: 1.35rem;
+}
+
+.eda-panel {
+  background: #f9f8fc;
+  border: 1.5px solid #e6e2f5;
+  border-radius: 22px;
+  padding: 1.5rem 1.7rem;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  gap: 1rem;
+}
+
+.eda-panel-title {
+  font-size: 1.02rem;
+  font-weight: 800;
+  color: #1f1b38;
+  margin: 0 0 0.2rem 0;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+
+.eda-panel-sub {
+  font-size: 0.8rem;
+  font-weight: 600;
+  color: #64607d;
+}
+
+/* Platform Bars */
+.eda-bars {
+  display: flex;
+  flex-direction: column;
+  gap: 0.82rem;
+}
+
+.eda-bar-row {
+  display: flex;
+  flex-direction: column;
+  gap: 0.3rem;
+}
+
+.eda-bar-meta {
+  display: flex;
+  justify-content: space-between;
+  font-size: 0.83rem;
+  font-weight: 700;
+  color: #2c264a;
+}
+
+.eda-bar-track {
+  width: 100%;
+  height: 8px;
+  background: #e8e4f5;
+  border-radius: 999px;
+  overflow: hidden;
+}
+
+.eda-bar-fill {
+  height: 100%;
+  background: linear-gradient(90deg, #8b76e8 0%, #5b46b8 100%);
+  border-radius: 999px;
+  transition: width 0.4s ease;
+}
+
+/* Key Takeaways List */
+.eda-insights-list {
+  display: flex;
+  flex-direction: column;
+  gap: 0.85rem;
+}
+
+.eda-insight-item {
+  background: #ffffff;
+  border: 1px solid #e6e2f5;
+  border-radius: 15px;
+  padding: 0.9rem 1.05rem;
+  display: flex;
+  align-items: flex-start;
+  gap: 0.75rem;
+}
+
+.eda-insight-dot {
+  width: 24px;
+  height: 24px;
+  border-radius: 8px;
+  background: #efeaff;
+  color: #5b46b8;
+  font-size: 0.78rem;
+  font-weight: 800;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+  margin-top: 1px;
+}
+
+.eda-insight-text {
+  font-size: 0.84rem;
+  line-height: 1.52;
+  color: #3b3559;
+  margin: 0;
+}
+
+.eda-insight-text strong {
+  color: #1f1b38;
+}
+
+/* Interactive Sample Table Section */
+.eda-table-section {
+  background: #f9f8fc;
+  border: 1.5px solid #e6e2f5;
+  border-radius: 22px;
+  padding: 1.5rem 1.7rem;
+  display: flex;
+  flex-direction: column;
+  gap: 1.1rem;
+}
+
+.eda-table-toolbar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem;
+  flex-wrap: wrap;
+}
+
+.eda-filter-pills {
+  display: flex;
+  align-items: center;
+  gap: 0.45rem;
+  flex-wrap: wrap;
+}
+
+.eda-filter-btn {
+  background: #ffffff;
+  border: 1.5px solid #e2e0ed;
+  color: #524c6e;
+  border-radius: 999px;
+  padding: 0.4rem 0.95rem;
+  font-size: 0.8rem;
+  font-weight: 700;
+  cursor: pointer;
+  transition: all 0.2s ease;
+}
+
+.eda-filter-btn:hover {
+  border-color: #b4a7eb;
+  color: #3b2d7a;
+}
+
+.eda-filter-btn.active {
+  background: #5b46b8;
+  border-color: #5b46b8;
+  color: #ffffff;
+  box-shadow: 0 4px 12px rgba(91, 70, 184, 0.22);
+}
+
+.eda-table-wrap {
+  width: 100%;
+  overflow-x: auto;
+  background: #ffffff;
+  border: 1px solid #e6e2f5;
+  border-radius: 16px;
+}
+
+.eda-table {
+  width: 100%;
+  border-collapse: collapse;
+  text-align: left;
+  font-size: 0.85rem;
+}
+
+.eda-table th {
+  background: #f4f1ff;
+  color: #3b2d7a;
+  font-weight: 700;
+  padding: 0.85rem 1rem;
+  border-bottom: 1.5px solid #e4ddff;
+  white-space: nowrap;
+}
+
+.eda-table td {
+  padding: 0.8rem 1rem;
+  color: #2c264a;
+  border-bottom: 1px solid #f1eff7;
+  white-space: nowrap;
+}
+
+.eda-table tr:last-child td {
+  border-bottom: none;
+}
+
+.eda-table tr:hover td {
+  background: #faf9ff;
+}
+
+.eda-badge-yes {
+  background: #fef2f2;
+  color: #dc2626;
+  border: 1px solid #fecaca;
+  font-size: 0.75rem;
+  font-weight: 700;
+  padding: 0.2rem 0.65rem;
+  border-radius: 999px;
+}
+
+.eda-badge-no {
+  background: #ecfdf5;
+  color: #059669;
+  border: 1px solid #a7f3d0;
+  font-size: 0.75rem;
+  font-weight: 700;
+  padding: 0.2rem 0.65rem;
+  border-radius: 999px;
+}
+
+.eda-score-pill {
+  background: #efeaff;
+  color: #5b46b8;
+  font-weight: 700;
+  font-size: 0.78rem;
+  padding: 0.2rem 0.65rem;
+  border-radius: 8px;
+}
+
+/* Footer */
+.eda-footer {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding-top: 1.1rem;
+  border-top: 1px solid #f1eff7;
+  gap: 1rem;
+}
+
+.eda-note {
+  font-size: 0.83rem;
+  color: #64607d;
+}
+
+.eda-cta {
+  background: linear-gradient(135deg, #6852d6 0%, #523db3 100%);
+  color: #ffffff;
+  border: none;
+  border-radius: 999px;
+  padding: 0.85rem 2rem;
+  font-size: 0.94rem;
+  font-weight: 700;
+  cursor: pointer;
+  box-shadow: 0 8px 22px rgba(82, 61, 179, 0.28);
+  transition: transform 0.2s ease, box-shadow 0.2s ease;
+}
+
+.eda-cta:hover {
+  transform: translateY(-1px);
+  box-shadow: 0 12px 26px rgba(82, 61, 179, 0.36);
+}
+
+/* Responsive */
+@media (max-width: 1024px) {
+  .eda-kpis {
+    grid-template-columns: repeat(2, 1fr);
+  }
+  .eda-mid-grid {
+    grid-template-columns: 1fr;
+  }
+}
+
+@media (max-width: 680px) {
+  .eda-wrapper {
+    padding: 1rem;
+  }
+  .eda-card {
+    padding: 1.85rem 1.35rem;
+  }
+  .eda-kpis {
+    grid-template-columns: 1fr;
+  }
+  .eda-footer {
+    flex-direction: column;
+    align-items: stretch;
+    text-align: center;
+  }
+}
