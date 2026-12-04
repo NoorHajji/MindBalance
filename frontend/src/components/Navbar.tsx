@@ -7,7 +7,7 @@ const navigation = [
   { label: 'Home', path: '/', icon: 'home' },
   { label: 'Explore Data', path: '/dataset', icon: 'chart' },
   { label: 'Model Results', path: '/evaluation', icon: 'layers' },
-  { label: 'Prediction', path: '/prediction', icon: 'sparkles' },
+  { label: 'Prediction', path: '/prediction-result', icon: 'sparkles' },
   { label: 'About Us', path: '/about', icon: 'people' },
 ] as const;
 
@@ -119,7 +119,7 @@ export default function Navbar() {
         {navigation.map((item) => (
           <NavLink
             key={item.path}
-            to={item.path === '/prediction' ? '/personal-info' : item.path}
+            to={item.path}
             end={item.path === '/'}
             className={({ isActive }) =>
               isActive
