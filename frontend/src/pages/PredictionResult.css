@@ -1,48 +1,118 @@
-body:has(.prediction-result) {
-  background: linear-gradient(150deg, #ecdefb, #f6effb 55%, #e6d5fb);
+/* ===== Animations ===== */
+@keyframes resultCardEnter {
+  from {
+    opacity: 0;
+    transform: translateY(18px) scale(0.99);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
 }
+
+@keyframes characterFloat {
+  0%, 100% {
+    transform: translateY(0px);
+  }
+  50% {
+    transform: translateY(-10px);
+  }
+}
+
+@keyframes barFillGrow {
+  from {
+    transform: scaleX(0);
+    transform-origin: left center;
+  }
+  to {
+    transform: scaleX(1);
+    transform-origin: left center;
+  }
+}
+
+@keyframes badgePulse {
+  0%, 100% {
+    box-shadow: 0 4px 14px rgba(103, 39, 222, 0.16);
+  }
+  50% {
+    box-shadow: 0 8px 22px rgba(103, 39, 222, 0.28);
+  }
+}
+
+/* ===== Page Layout & Container (Matched to Prediction.css) ===== */
+body:has(.prediction-result) {
+  background: linear-gradient(150deg, #ecdefb 0%, #f6effb 55%, #e6d5fb 100%);
+  min-height: 100vh;
+}
+
 main:has(.prediction-result) {
-  max-width: 100rem;
-  padding: clamp(0.85rem, 2.2vw, 2.5rem) clamp(0.75rem, 3.5vw, 3.75rem);
+  max-width: 1200px;
+  margin: 0 auto;
+  padding: 2rem 1.5rem 3rem;
 }
 
 .prediction-result {
-  font-family: Poppins, sans-serif;
+  font-family: 'Poppins', sans-serif;
   display: grid;
-  grid-template-columns: minmax(0, 30%) minmax(0, 70%);
-  border: 1px solid #fff;
-  border-radius: clamp(1.1rem, 2.2vw, 2.25rem);
+  grid-template-columns: 360px minmax(0, 1fr);
+  align-items: stretch;
+  border: 1.5px solid rgba(255, 255, 255, 0.9);
+  border-radius: 32px;
   overflow: hidden;
   background: #f5ecfc;
-  box-shadow: 0 16px 48px #5321a125;
+  box-shadow:
+    0 20px 50px rgba(83, 33, 161, 0.14),
+    0 4px 16px rgba(124, 58, 237, 0.08);
   color: #1b1048;
+  animation: resultCardEnter 0.6s cubic-bezier(0.22, 1, 0.36, 1) both;
 }
 
+/* ===== Left Illustration Panel (Matched Girl Size & Position) ===== */
 .prediction-art {
-  display: grid;
-  place-items: center;
-  background: linear-gradient(155deg, #f2e8fa, #f7effc);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 2rem 1.25rem;
+  background: linear-gradient(160deg, #f0e3fa 0%, #f7effc 60%, #ead8fb 100%);
+  position: relative;
+  overflow: hidden;
+}
+
+.prediction-art::before {
+  content: '';
+  position: absolute;
+  width: 260px;
+  height: 260px;
+  border-radius: 50%;
+  background: radial-gradient(circle, rgba(139, 92, 246, 0.16) 0%, transparent 70%);
+  pointer-events: none;
 }
 
 .prediction-art svg {
   display: block;
   width: 100%;
+  max-width: 290px;
   height: auto;
-  max-width: 32rem;
-
-
+  position: relative;
+  z-index: 1;
+  filter: drop-shadow(0 14px 24px rgba(76, 29, 149, 0.14));
+  animation: characterFloat 4.2s ease-in-out infinite;
 }
 
+/* ===== Right Content Panel ===== */
 .prediction-panel {
   min-width: 0;
-  border-radius: inherit;
-  padding: clamp(1.2rem, 2.25vw, 2.5rem);
+  border-radius: 30px 0 0 30px;
+  padding: 2.25rem 2.5rem;
   background: #fcf9ff;
-  box-shadow: -6px 0 24px #4c1d950a;
+  box-shadow: -8px 0 28px rgba(76, 29, 149, 0.06);
 }
 
-.prediction-level, .prediction-card h2,
-.prediction-check, .prediction-factors li, .prediction-recommendations li {
+.prediction-level,
+.prediction-card h2,
+.prediction-check,
+.prediction-factors li,
+.prediction-recommendations li {
   display: flex;
   align-items: center;
   gap: 0.65rem;
@@ -50,36 +120,44 @@ main:has(.prediction-result) {
 
 .prediction-check {
   justify-content: center;
-  width: 1.55rem;
-  height: 1.55rem;
+  width: 1.65rem;
+  height: 1.65rem;
   flex: 0 0 auto;
   border-radius: 50%;
-  color: white;
-  background: #581ac1;
+  color: #ffffff;
+  background: linear-gradient(135deg, #7c3aed, #581ac1);
+  box-shadow: 0 4px 10px rgba(88, 26, 193, 0.25);
 }
 
 .prediction-headline {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
-  gap: 0.65rem 1rem;
-  margin-top: 0.65rem;
+  gap: 0.75rem 1rem;
+  margin-top: 0.5rem;
 }
 
 .prediction-headline h1 {
   margin: 0;
-  font-size: clamp(1.45rem, 2.05vw, 2.2rem);
+  font-size: clamp(1.5rem, 2.1vw, 2.05rem);
+  font-weight: 700;
   line-height: 1.25;
-  letter-spacing: -0.035em;
+  letter-spacing: -0.03em;
+  color: #1b1048;
+}
+
+.prediction-headline h1:focus {
+  outline: none;
 }
 
 .prediction-level {
   padding: 0.35rem 1.25rem;
-  border-radius: 99px;
+  border-radius: 999px;
   background: linear-gradient(130deg, #ede2ff, #dbc7fe);
   color: #461a94;
-  font-size: clamp(1.25rem, 2.15vw, 2.2rem);
+  font-size: clamp(1.1rem, 1.6vw, 1.45rem);
   font-weight: 700;
+  animation: badgePulse 3s ease-in-out infinite;
 }
 
 .prediction-level[data-level="moderate"] {
@@ -88,74 +166,99 @@ main:has(.prediction-result) {
 }
 
 .prediction-level[data-level="low"] {
-  background: #def5e9;
+  background: linear-gradient(135deg, #def5e9, #c4eed8);
   color: #175b3a;
 }
 
 .prediction-level[data-level="high"] {
-  background: #f9e0ee;
+  background: linear-gradient(135deg, #f9e0ee, #f4c6e0);
   color: #831c59;
 }
 
 .prediction-intro {
-  margin: 0.65rem 0 0.28rem;
-  font-size: clamp(0.95rem, 1.3vw, 1.38rem);
+  margin: 0.75rem 0 0.3rem;
+  font-size: 1.02rem;
+  line-height: 1.55;
+  color: #362863;
 }
 
-.prediction-model, .prediction-disclaimer {
+.prediction-model,
+.prediction-disclaimer {
   color: #625477;
-  font-size: 0.78rem;
+  font-size: 0.8rem;
 }
 
-.prediction-model { margin: 0 0 1.25rem; }
+.prediction-model {
+  margin: 0 0 1.4rem;
+}
 
-.prediction-details, .prediction-actions {
+/* ===== Cards Grid ===== */
+.prediction-details,
+.prediction-actions {
   display: grid;
-  gap: clamp(0.75rem, 1.5vw, 1.5rem);
+  gap: 1.15rem;
 }
 
-.prediction-details { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+.prediction-details {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+}
 
 .prediction-card {
   min-width: 0;
-  padding: clamp(0.85rem, 1.5vw, 1.6rem);
+  padding: 1.25rem 1.35rem;
   border: 1px solid #dfcdf9;
-  border-radius: 1.25rem;
-  background: linear-gradient(140deg, #f5edfc, #f3ebfb);
+  border-radius: 20px;
+  background: linear-gradient(145deg, #f6effd, #f1e6fb);
+  box-shadow: 0 6px 18px rgba(91, 33, 182, 0.05);
+  transition: transform 0.25s ease, box-shadow 0.25s ease, border-color 0.25s ease;
+}
+
+.prediction-card:hover {
+  transform: translateY(-3px);
+  border-color: #c8aaf7;
+  box-shadow: 0 12px 26px rgba(91, 33, 182, 0.11);
 }
 
 .prediction-card h2 {
-  margin: 0 0 0.75rem;
-  font-size: clamp(0.98rem, 1.35vw, 1.42rem);
-  letter-spacing: -0.025em;
+  margin: 0 0 0.85rem;
+  font-size: 1.08rem;
+  font-weight: 700;
+  letter-spacing: -0.02em;
+  color: #241459;
 }
 
-.prediction-card h2 svg, .prediction-factors svg {
+.prediction-card h2 svg,
+.prediction-factors svg {
   flex: 0 0 auto;
   color: #702be7;
 }
 
 .prediction-card ul {
   display: grid;
-  gap: 0.6rem;
+  gap: 0.65rem;
   margin: 0;
   padding: 0;
   list-style: none;
 }
 
+/* ===== Probability Bars ===== */
 .prediction-probabilities li {
   display: grid;
-  grid-template-columns: minmax(4.7rem, 1fr) minmax(1rem, 2.5fr) minmax(2.75rem, auto);
+  grid-template-columns: minmax(4.8rem, 1fr) minmax(1rem, 2.4fr) minmax(2.8rem, auto);
   align-items: center;
-  gap: 0.5rem;
+  gap: 0.55rem;
+  font-size: 0.92rem;
   font-weight: 600;
 }
 
-.prediction-probabilities strong { text-align: right; }
+.prediction-probabilities strong {
+  text-align: right;
+  color: #3d1d85;
+}
 
 .prediction-track {
-  height: 0.85rem;
-  border-radius: 99px;
+  height: 0.78rem;
+  border-radius: 999px;
   overflow: hidden;
   background: #e5d9f5;
 }
@@ -165,24 +268,60 @@ main:has(.prediction-result) {
   height: 100%;
   border-radius: inherit;
   background: #a875f3;
+  animation: barFillGrow 0.85s cubic-bezier(0.22, 1, 0.36, 1) both;
 }
 
 [data-selected="true"] .prediction-track span {
   background: linear-gradient(90deg, #4714bb, #8349e8);
 }
 
-.prediction-factors li, .prediction-recommendations li {
-  font-size: clamp(0.875rem, 1.08vw, 1.1rem);
+.prediction-factors li,
+.prediction-recommendations li {
+  font-size: 0.92rem;
+  line-height: 1.45;
+  color: #2e2058;
 }
 
 .prediction-recommendations {
-  margin-top: clamp(0.75rem, 1.5vw, 1.5rem);
-  background: linear-gradient(105deg, #f5edfc, #eadcfb);
+  margin-top: 1.15rem;
+  background: linear-gradient(110deg, #f5edfc, #eadcfb);
 }
 
+/* ===== Personal Details Summary ===== */
+.prediction-personal-details {
+  margin-top: 1.15rem;
+}
+
+.prediction-personal-details h3 {
+  margin: 0 0 0.6rem;
+  font-size: 1rem;
+  color: #241459;
+}
+
+.prediction-personal-details dl {
+  margin: 0;
+}
+
+.prediction-personal-details dl div {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: 0.25rem 1rem;
+  padding: 0.55rem 0;
+  border-bottom: 1px solid #dfcdf9;
+  font-size: 0.92rem;
+}
+
+.prediction-personal-details dd {
+  margin: 0;
+  font-weight: 600;
+  color: #3d1d85;
+}
+
+/* ===== Action Buttons (Matched 3D Violet Pill Style) ===== */
 .prediction-actions {
-  grid-template-columns: 0.95fr 1fr 1.5fr;
-  margin-top: clamp(1rem, 2vw, 2rem);
+  grid-template-columns: 0.95fr 1fr 1.45fr;
+  margin-top: 1.65rem;
 }
 
 .prediction-actions :is(a, button) {
@@ -191,52 +330,88 @@ main:has(.prediction-result) {
   align-items: center;
   gap: 0.45rem;
   min-width: 0;
-  min-height: 3rem;
-  padding: 0.5rem 0.65rem;
+  min-height: 2.95rem;
+  padding: 0.55rem 0.9rem;
   box-sizing: border-box;
   border: 1.5px solid #6727de;
-  border-radius: 99px;
-  background: transparent;
+  border-radius: 999px;
+  background: #ffffff;
   color: #4517ac;
-  font: 600 clamp(0.78rem, 1.2vw, 1.2rem) Poppins, sans-serif;
+  font: 600 0.92rem 'Poppins', sans-serif;
   text-align: center;
   text-decoration: none;
   cursor: pointer;
+  transition: transform 0.2s ease, box-shadow 0.2s ease, background 0.2s ease;
 }
 
-.prediction-actions svg { width: 1.15em; flex: 0 0 auto; }
-.prediction-actions .prediction-save { color: white; background: linear-gradient(#783ddc, #4b18b5); }
-.prediction-actions :is(a, button):hover { box-shadow: 0 3px 13px #622ad439; }
-.prediction-actions :is(a, button):focus-visible { outline: 2px solid #37137b; outline-offset: 3px; }
+.prediction-actions svg {
+  width: 1.15em;
+  flex: 0 0 auto;
+}
 
-.prediction-disclaimer { margin: 0.85rem 0 0; text-align: center; }
+.prediction-actions .prediction-save {
+  border-color: transparent;
+  color: #ffffff;
+  background: linear-gradient(135deg, #7c3aed, #4b18b5);
+  box-shadow: 0 6px 18px rgba(91, 33, 182, 0.28);
+}
 
+.prediction-actions :is(a, button):hover {
+  transform: translateY(-2px);
+  box-shadow: 0 8px 20px rgba(98, 42, 212, 0.22);
+}
+
+.prediction-actions :is(a, button):active {
+  transform: translateY(0);
+}
+
+.prediction-actions :is(a, button):focus-visible {
+  outline: 2px solid #37137b;
+  outline-offset: 3px;
+}
+
+.prediction-disclaimer {
+  margin: 1rem 0 0;
+  text-align: center;
+}
+
+/* ===== Responsive Breakpoints ===== */
 @media (max-width: 960px) {
-  .prediction-result { grid-template-columns: minmax(0, 24%) minmax(0, 76%); }
+  .prediction-result {
+    grid-template-columns: 280px minmax(0, 1fr);
+  }
+
+  .prediction-art svg {
+    max-width: 230px;
+  }
+
+  .prediction-panel {
+    padding: 1.75rem;
+  }
 }
 
-@media (max-width: 720px) {
-  .prediction-result { grid-template-columns: minmax(0, 1fr); }
-  .prediction-art { order: 1; }
-  .prediction-art svg { width: min(72%, 16rem); }
+@media (max-width: 760px) {
+  .prediction-result {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .prediction-panel {
+    border-radius: 0;
+  }
+
+  .prediction-art {
+    order: 1;
+    padding: 1.5rem;
+  }
+
+  .prediction-art svg {
+    max-width: 220px;
+  }
 }
 
-@media (max-width: 520px) {
-  .prediction-details, .prediction-actions { grid-template-columns: minmax(0, 1fr); }
+@media (max-width: 560px) {
+  .prediction-details,
+  .prediction-actions {
+    grid-template-columns: minmax(0, 1fr);
+  }
 }
-
-.prediction-headline h1:focus { outline: none; }
-
-.prediction-personal-details { margin-top: 1rem; }
-.prediction-personal-details h3 { margin-bottom: 0.5rem; font-size: 1rem; }
-.prediction-personal-details dl { margin: 0; }
-.prediction-personal-details dl div {
-  display: flex;
-  flex-wrap: wrap;
-  justify-content: space-between;
-  gap: 0.25rem 1rem;
-  padding: 0.55rem 0;
-  border-bottom: 1px solid #dfcdf9;
-}
-.prediction-personal-details dd { margin: 0; font-weight: 600; }
-
