@@ -1,0 +1,17 @@
+{
+  "model": "Random Forest",
+  "views": {
+    "reduced": {
+      "accuracy": 0.8443,
+      "macro_precision": 0.8224,
+      "macro_recall": 0.7993,
+      "macro_f1": 0.8093
+    },
+    "full": {
+      "accuracy": 0.9858,
+      "macro_precision": 0.9862,
+      "macro_recall": 0.9721,
+      "macro_f1": 0.9788
+    }
+  }
+}
