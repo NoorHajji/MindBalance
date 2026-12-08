@@ -1,0 +1,22 @@
+{
+  "reduced": {
+    "best_params": {
+      "var_smoothing": 0.07609496685459868
+    },
+    "cv_macro_f1": 0.7599,
+    "accuracy": 0.8585,
+    "macro_precision": 0.8343,
+    "macro_recall": 0.8166,
+    "macro_f1": 0.8213
+  },
+  "full": {
+    "best_params": {
+      "var_smoothing": 0.2758531617629187
+    },
+    "cv_macro_f1": 0.9412,
+    "accuracy": 0.9623,
+    "macro_precision": 0.9724,
+    "macro_recall": 0.9439,
+    "macro_f1": 0.9572
+  }
+}
