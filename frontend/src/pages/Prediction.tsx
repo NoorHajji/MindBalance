@@ -1,5 +1,7 @@
-import { useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
+import { ApiError } from '../services/api';
+import { predictAssessment } from '../services/predictionService';
 // @ts-ignore
 import './Prediction.css';
 
@@ -90,7 +92,15 @@ const BEDTIME_HABITS = [
 export default function Prediction() {
   const navigate = useNavigate();
   const [step, setStep] = useState<1 | 2>(1);
-  const [error, setError] = useState<string>('');
+  const [error, setError] = useState('');
+  const [submitting, setSubmitting] = useState(false);
+  const pending = useRef(false);
+  const active = useRef(false);
+
+  useEffect(() => {
+    active.current = true;
+    return () => { active.current = false; };
+  }, []);
 
   const [formData, setFormData] = useState<FormData>({
     fullName: '',
@@ -108,11 +118,13 @@ export default function Prediction() {
   });
 
   const handleChange = (field: keyof FormData, value: string) => {
+    if (pending.current) return;
     setFormData((prev) => ({ ...prev, [field]: value }));
     if (error) setError('');
   };
 
   const handleSelectMood = (moodId: string, defaultScore: string) => {
+    if (pending.current) return;
     setFormData((prev) => ({
       ...prev,
       moodState: moodId,
@@ -121,32 +133,33 @@ export default function Prediction() {
     if (error) setError('');
   };
 
-  const handleContinue = () => {
-    if (!formData.fullName.trim()) {
-      setError('Please enter your full name to continue.');
-      return;
+  const validatePersonalInputs = () => {
+    const age = Number(formData.age);
+    if (!Number.isInteger(age) || age < 12 || age > 90) {
+      setError('Please enter a whole-number age between 12 and 90.');
+      return false;
     }
-    const ageNum = Number(formData.age);
-    if (!formData.age || isNaN(ageNum) || ageNum < 12 || ageNum > 90) {
-      setError('Please enter a valid age between 12 and 90.');
-      return;
+    if (!formData.gender || !formData.academicLevel) {
+      setError('Please select your gender and academic level.');
+      return false;
     }
-    if (!formData.gender) {
-      setError('Please select your gender.');
-      return;
-    }
-    if (!formData.academicLevel) {
-      setError('Please select your academic level.');
-      return;
-    }
+    return true;
+  };
 
+  const handleContinue = () => {
+    if (!validatePersonalInputs()) return;
     setError('');
     setStep(2);
   };
 
-  const handleGetPrediction = () => {
+  const handleGetPrediction = async () => {
+    if (pending.current) return;
+    if (!validatePersonalInputs()) {
+      setStep(1);
+      return;
+    }
     const usage = Number(formData.dailyUsageHours);
-    if (formData.dailyUsageHours === '' || isNaN(usage) || usage < 0 || usage > 24) {
+    if (!formData.dailyUsageHours.trim() || !Number.isFinite(usage) || usage < 0 || usage > 24) {
       setError('Please enter your average daily usage hours (0–24).');
       return;
     }
@@ -155,42 +168,44 @@ export default function Prediction() {
       return;
     }
     const sleep = Number(formData.sleepHours);
-    if (formData.sleepHours === '' || isNaN(sleep) || sleep < 1 || sleep > 16) {
+    if (!formData.sleepHours.trim() || !Number.isFinite(sleep) || sleep < 1 || sleep > 16) {
       setError('Please enter your sleep hours per night (1–16).');
       return;
     }
-    if (!formData.academicImpact) {
-      setError('Please select whether social media affects your academic performance.');
-      return;
-    }
-    if (!formData.mentalScore) {
-      setError('Please select your mood or rate your mental well-being score (1–10).');
-      return;
-    }
-    if (formData.conflicts === '') {
-      setError('Please select how often conflicts occur over social media.');
-      return;
-    }
 
+    pending.current = true;
+    setSubmitting(true);
     setError('');
-    sessionStorage.setItem('mindbalance_prediction_input', JSON.stringify(formData));
-    navigate('/prediction-result');
+    try {
+      const prediction = await predictAssessment({
+        Age: Number(formData.age),
+        Gender: formData.gender,
+        Academic_Level: formData.academicLevel,
+        Avg_Daily_Usage_Hours: usage,
+        Most_Used_Platform: formData.platform,
+        Sleep_Hours_Per_Night: sleep,
+      });
+      if (active.current) navigate('/prediction-result', { state: { prediction } });
+    } catch (failure) {
+      if (active.current) {
+        const message = failure instanceof Error ? failure.message : 'Could not get a prediction.';
+        const details = failure instanceof ApiError
+          ? failure.details.map(({ field, message }) => field ? field + ': ' + message : message)
+          : [];
+        setError([message, ...details, 'Check your answers or try again.'].join(' '));
+      }
+    } finally {
+      pending.current = false;
+      if (active.current) setSubmitting(false);
+    }
   };
 
   const completedFields = [
-    formData.fullName.trim(),
-    formData.age,
-    formData.gender,
-    formData.academicLevel,
-    formData.dailyUsageHours,
-    formData.platform,
-    formData.sleepHours,
-    formData.academicImpact,
-    formData.mentalScore,
-    formData.conflicts,
+    formData.age, formData.gender, formData.academicLevel,
+    formData.dailyUsageHours, formData.platform, formData.sleepHours,
   ].filter(Boolean).length;
 
-  const completionPercent = Math.round((completedFields / 10) * 100);
+  const completionPercent = Math.round((completedFields / 6) * 100);
 
   const getUsageHint = () => {
     if (formData.dailyUsageHours === '') return null;
@@ -319,8 +334,8 @@ export default function Prediction() {
               </span>
               <p className="pred-tip-text">
                 {step === 1
-                  ? 'A few quick details help us understand your background and provide a more accurate, personalized assessment.'
-                  : 'Your digital habits, sleep, and experiences help us build a more accurate prediction of your well-being.'}
+                  ? 'Age, gender, and academic level are used in the assessment.'
+                  : 'Daily usage, most-used platform, and nightly sleep are used in the assessment.'}
               </p>
             </div>
           </div>
@@ -384,7 +399,7 @@ export default function Prediction() {
                         <circle cx="12" cy="7" r="4" />
                       </svg>
                     </span>
-                    Full Name
+                    Full Name (optional, for this form only)
                   </label>
                   <input
                     type="text"
@@ -462,7 +477,7 @@ export default function Prediction() {
                   </select>
                 </div>
 
-                {error && <div className="pred-error">{error}</div>}
+                {error && <div role="alert" className="pred-error">{error}</div>}
               </div>
             )}
 
@@ -523,6 +538,11 @@ export default function Prediction() {
                     <option value="Twitter">Twitter / X</option>
                     <option value="Snapchat">Snapchat</option>
                     <option value="WhatsApp">WhatsApp</option>
+                    <option value="KakaoTalk">KakaoTalk</option>
+                    <option value="LINE">LINE</option>
+                    <option value="LinkedIn">LinkedIn</option>
+                    <option value="VKontakte">VKontakte</option>
+                    <option value="WeChat">WeChat</option>
                   </select>
                 </div>
 
@@ -555,6 +575,7 @@ export default function Prediction() {
                         • {sleepHint.text}
                       </span>
                     )}
+                    <span className="pred-disclaimer">Optional bedtime check-in · excluded from the prediction</span>
                     <div className="pred-habit-pills">
                       {BEDTIME_HABITS.map((habit) => (
                         <button
@@ -572,6 +593,9 @@ export default function Prediction() {
                   </div>
                 </div>
 
+                <p className="pred-disclaimer">
+                  Optional wellness check-in. Academic impact, well-being, and conflicts are excluded from the prediction.
+                </p>
                 <div className="pred-row">
                   <label className="pred-label">
                     <span className="pred-label-icon">
@@ -580,7 +604,7 @@ export default function Prediction() {
                         <path d="M6 12v5c3 3 9 3 12 0v-5" />
                       </svg>
                     </span>
-                    Academic Performance Impact
+                    Academic Performance Impact (optional)
                   </label>
                   <select
                     className="pred-select"
@@ -601,7 +625,7 @@ export default function Prediction() {
                         <path d="M20.84 4.61a5.5 5.5 0 0 0-7.78 0L12 5.67l-1.06-1.06a5.5 5.5 0 0 0-7.78 7.78l1.06 1.06L12 21.23l7.78-7.78 1.06-1.06a5.5 5.5 0 0 0 0-7.78z" />
                       </svg>
                     </span>
-                    Mental Well-being Score
+                    Mental Well-being Score (optional)
                   </label>
                   <div className="pred-field-group">
                     <div className="pred-mood-grid">
@@ -646,7 +670,7 @@ export default function Prediction() {
                         <path d="M16 3.13a4 4 0 0 1 0 7.75" />
                       </svg>
                     </span>
-                    Conflicts Over Social Media
+                    Conflicts Over Social Media (optional)
                   </label>
                   <select
                     className="pred-select"
@@ -663,7 +687,7 @@ export default function Prediction() {
                   </select>
                 </div>
 
-                {error && <div className="pred-error">{error}</div>}
+                {error && <div role="alert" className="pred-error">{error}</div>}
               </div>
             )}
           </div>
@@ -684,6 +708,7 @@ export default function Prediction() {
                 <button
                   type="button"
                   className="pred-btn-back"
+                  disabled={submitting}
                   onClick={() => {
                     setStep(1);
                     setError('');
@@ -696,8 +721,8 @@ export default function Prediction() {
                   ⓘ This tool is for educational purposes only.
                 </span>
 
-                <button type="button" className="pred-btn-primary" onClick={handleGetPrediction}>
-                  Get Prediction →
+                <button type="button" className="pred-btn-primary" disabled={submitting} onClick={handleGetPrediction}>
+                  {submitting ? 'Getting prediction…' : 'Get Prediction →'}
                 </button>
               </>
             )}

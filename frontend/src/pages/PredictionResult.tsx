@@ -1,55 +1,36 @@
 import { useEffect, useRef, useState } from 'react';
 import { Link, useLocation } from 'react-router-dom';
 import {
-  ArrowRight, BarChart3, BedDouble, Check, Clock3, Download, GraduationCap,
-  Lightbulb, PieChart, RotateCcw, Star,
+  ArrowRight, BarChart3, Check, Download,
+  Lightbulb, PieChart, RotateCcw, ListChecks,
 } from 'lucide-react';
 import '@fontsource/poppins/latin-400.css';
 import '@fontsource/poppins/latin-500.css';
 import '@fontsource/poppins/latin-600.css';
 import '@fontsource/poppins/latin-700.css';
 import PredictionIllustration from '../components/PredictionIllustration';
-import type { PredictionResultData } from '../types/prediction';
+import { isMockApi } from '../services/api';
+import type { PredictionResponse } from '../types/api';
 import './PredictionResult.css';
 
-const demoResult: PredictionResultData = {
-  level: 'Moderate',
-  modelName: 'Demo preview',
-  inputs: [
-    { label: 'Average daily usage', value: '5 hours' },
-    { label: 'Sleep per night', value: '6 hours' },
-    { label: 'Reported academic impact', value: 'Yes' },
-  ],
-  probabilities: [
-    { label: 'Low', probability: 0.18 },
-    { label: 'Moderate', probability: 0.64 },
-    { label: 'High', probability: 0.18 },
-  ],
-  factors: [
-    { label: 'Average daily usage', value: '5 hours' },
-    { label: 'Sleep hours', value: '6 hours' },
-    { label: 'Academic performance impact', value: 'Yes' },
-  ],
-  recommendations: [
-    'Set a daily limit for social media usage.',
-    'Try keeping a consistent bedtime and wake-up time.',
-    'Make time for offline activities like exercise, reading, or seeing friends.',
-  ],
-};
+const recommendations = [
+  'Set a daily limit for social media use that fits your routine.',
+  'Try keeping a consistent bedtime and wake-up time.',
+  'Make time for offline activities like reading, exercise, or seeing friends.',
+];
 
 const disclaimer = 'This prediction is for educational purposes only and is not a medical or psychological diagnosis.';
 const formatProbability = new Intl.NumberFormat('en', { style: 'percent', maximumFractionDigits: 1 });
 
-function saveResult(result: PredictionResultData, isDemo: boolean) {
+function saveResult(result: PredictionResponse, isDemo: boolean) {
   const summary = [
     isDemo ? 'MindBalance – demo result' : 'MindBalance – prediction result',
-    `Level: ${result.level}`,
-    `Model: ${result.modelName}`,
+    `Level: ${result.label}`,
     '',
     ...result.probabilities.map(({ label, probability }) => `${label}: ${formatProbability.format(probability)}`),
     '',
     'Digital well-being recommendations',
-    ...result.recommendations.map((recommendation) => `• ${recommendation}`),
+    ...recommendations.map((recommendation) => `• ${recommendation}`),
     '',
     disclaimer,
   ].join('\n');
@@ -65,12 +46,12 @@ function saveResult(result: PredictionResultData, isDemo: boolean) {
 
 export default function PredictionResult() {
   const location = useLocation();
-  const state = location.state as { prediction?: PredictionResultData } | null;
-  const isDemo = !state?.prediction;
-  const result = state?.prediction ?? demoResult;
+  const state = location.state as { prediction?: PredictionResponse } | null;
+  const result = state?.prediction?.is_mock === isMockApi ? state?.prediction : undefined;
+  const isDemo = result?.is_mock === true;
   const [showDetails, setShowDetails] = useState(false);
   const detailsTitleRef = useRef<HTMLHeadingElement>(null);
-  const predictedProbability = result.probabilities.find(({ label }) => label === result.level)?.probability;
+  const predictedProbability = result?.probabilities.find(({ class_id }) => class_id === result.class_id)?.probability;
   const titleRef = useRef<HTMLHeadingElement>(null);
 
   useEffect(() => {
@@ -81,6 +62,20 @@ export default function PredictionResult() {
     if (showDetails) detailsTitleRef.current?.focus();
   }, [showDetails]);
 
+  if (!result) {
+    return (
+      <article className="prediction-result">
+        <div className="prediction-art"><PredictionIllustration /></div>
+        <div className="prediction-panel">
+          <div className="prediction-headline"><h1 ref={titleRef} tabIndex={-1}>Your Prediction Result</h1></div>
+          <p className="prediction-intro">Complete the assessment to see your result.</p>
+          <div className="prediction-actions"><Link to="/personal-info">Start Assessment <ArrowRight aria-hidden="true" /></Link></div>
+          <p className="prediction-disclaimer">{disclaimer}</p>
+        </div>
+      </article>
+    );
+  }
+
   return (
     <article className="prediction-result">
       <div className="prediction-art">
@@ -90,54 +85,49 @@ export default function PredictionResult() {
       <div className="prediction-panel">
         <div className="prediction-headline">
           <h1 ref={titleRef} tabIndex={-1}>Your Social Media Addiction Level</h1>
-          <span className="prediction-level" data-level={result.level.toLowerCase()}>
-            <BarChart3 aria-hidden="true" />{result.level}
+          <span className="prediction-level" data-level={result.label.toLowerCase()}>
+            <BarChart3 aria-hidden="true" />{result.label}
           </span>
         </div>
         <p className="prediction-intro">
           {isDemo
-            ? 'This example shows how a moderate prediction and its supporting details will appear.'
-            : `${result.fullName ? `${result.fullName}, the model` : 'The model'} estimated a ${result.level.toLowerCase()} category based on the submitted habits.`}
+            ? 'Demonstration result with fixed example probabilities.'
+            : `The assessment returned a ${result.label.toLowerCase()} category based on the submitted habits.`}
         </p>
-        <p className="prediction-model">
-          {isDemo ? 'Demo result · illustrative values and factors' : `Model: ${result.modelName}`}
-        </p>
+        {isDemo && <p className="prediction-model">Demo result · mock API</p>}
 
         <div className="prediction-details">
           <section className="prediction-card">
             <h2><PieChart aria-hidden="true" />Prediction Probabilities</h2>
-            <ul className="prediction-probabilities">
-              {result.probabilities.map(({ label, probability }) => (
-                <li key={label} data-selected={label === result.level}>
-                  <span>{label}</span>
-                  <span className="prediction-track" aria-hidden="true">
-                    <span style={{ width: formatProbability.format(probability).replace(/\s/g, '') }} />
-                  </span>
-                  <strong>{formatProbability.format(probability)}</strong>
-                </li>
-              ))}
-            </ul>
+            {result.probabilities.length ? (
+              <ul className="prediction-probabilities">
+                {result.probabilities.map(({ class_id, label, probability }) => (
+                  <li key={class_id} data-selected={class_id === result.class_id}>
+                    <span>{label}</span>
+                    <span className="prediction-track" aria-hidden="true">
+                      <span style={{ width: `${probability * 100}%` }} />
+                    </span>
+                    <strong>{formatProbability.format(probability)}</strong>
+                  </li>
+                ))}
+              </ul>
+            ) : <p>Class probabilities are unavailable for this result.</p>}
           </section>
 
           <section className="prediction-card">
-            <h2><Star aria-hidden="true" />Key Influencing Factors</h2>
-            {result.factors?.length ? (
+            <h2><ListChecks aria-hidden="true" />Submitted Model Inputs</h2>
+            {result.inputs?.length ? (
               <ul className="prediction-factors">
-                {result.factors.map(({ label, value }) => {
-                  const Icon = label === 'Average daily usage' ? Clock3
-                    : label === 'Sleep hours' ? BedDouble
-                    : label === 'Academic performance impact' ? GraduationCap : Star;
-                  return <li key={label}><Icon aria-hidden="true" /><span>{label}: {value}</span></li>;
-                })}
+                {result.inputs.map(({ label, value }) => <li key={label}>{label}: {value}</li>)}
               </ul>
-            ) : <p>Factor explanations are unavailable for this result.</p>}
+            ) : <p>Submitted input details are unavailable for this result.</p>}
           </section>
         </div>
 
         <section className="prediction-card prediction-recommendations">
-          <h2><Lightbulb aria-hidden="true" />Personalized Recommendations</h2>
+          <h2><Lightbulb aria-hidden="true" />General Wellness Recommendations</h2>
           <ul>
-            {result.recommendations.map((recommendation) => (
+            {recommendations.map((recommendation) => (
               <li key={recommendation}>
                 <span className="prediction-check"><Check size={14} aria-hidden="true" /></span>
                 {recommendation}
@@ -161,17 +151,10 @@ export default function PredictionResult() {
               <BarChart3 aria-hidden="true" />Detailed Analysis
             </h2>
             <p>
-              {isDemo ? 'Demo prediction' : result.modelName} estimated the <strong>{result.level}</strong> category
+              {isDemo ? 'This demonstration' : 'The assessment'} estimated the <strong>{result.label}</strong> category
               {predictedProbability !== undefined && <> with a model probability of <strong>{formatProbability.format(predictedProbability)}</strong></>}.
             </p>
-            <h3>{isDemo ? 'Example assessment answers' : 'Your assessment answers'}</h3>
-            {result.inputs?.length ? (
-              <dl>
-                {result.inputs.map(({ label, value }) => (
-                  <div key={label}><dt>{label}</dt><dd>{value}</dd></div>
-                ))}
-              </dl>
-            ) : <p>Assessment answers are unavailable for this prediction.</p>}
+            <p>Individual model explanations are unavailable for this result.</p>
           </section>
         )}
         <p className="prediction-disclaimer">{disclaimer}</p>
