@@ -221,3 +221,14 @@ __marimo__/
 
 # Streamlit
 .streamlit/secrets.toml
+
+# MindBalance local configuration and temporary files
+.env.*
+!.env.example
+*.secret
+*.secrets
+*.secret.json
+secrets/
+*.tmp
+*.temp
+~$*
