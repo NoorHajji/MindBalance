@@ -4,8 +4,10 @@ from flask import Flask, jsonify
 from flask_cors import CORS
 
 from backend.config import CORS_ORIGINS
+from backend.routes.dataset_routes import dataset_bp
 from backend.routes.model_routes import model_bp
 from backend.routes.prediction_routes import prediction_bp
+from backend.routes.results_routes import results_bp
 
 
 def create_app():
@@ -15,6 +17,10 @@ def create_app():
     # Register Rama's Prediction & Model Management blueprints
     app.register_blueprint(model_bp)
     app.register_blueprint(prediction_bp)
+
+    # Register Nour's Dataset & Results blueprints
+    app.register_blueprint(dataset_bp)
+    app.register_blueprint(results_bp)
 
     @app.errorhandler(404)
     def not_found(_error):
@@ -31,3 +37,4 @@ app = create_app()
 
 if __name__ == '__main__':
     app.run(host='127.0.0.1', port=5000, debug=True)
+    
