@@ -5,21 +5,24 @@ from pathlib import Path
 BASE_DIR = Path(__file__).resolve().parent.parent
 
 MODEL_SEARCH_DIRS = [
-    BASE_DIR / 'results',
     BASE_DIR / 'backend' / 'models',
+    BASE_DIR / 'models',
+    BASE_DIR / 'saved_models',
+    BASE_DIR / 'results',
 ]
 
 EXPECTED_MODELS = {
     'naive_bayes': 'Naive Bayes',
     'random_forest': 'Random Forest',
     'svm': 'Support Vector Machine (SVM)',
-    'logistic_regression': 'Logistic Regression',
+    'xgboost': 'XGBoost',
     'decision_tree': 'Decision Tree',
 }
 
 FEATURE_SETS = ('full', 'reduced')
-DEFAULT_MODEL = 'random_forest'
-DEFAULT_FEATURE_SET = 'full'
+# Approved selection in results/comparison/selection.json.
+DEFAULT_MODEL = 'svm'
+DEFAULT_FEATURE_SET = 'reduced'
 
 CORS_ORIGINS = [
     'http://localhost:5173',

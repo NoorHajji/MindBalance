@@ -1,3 +1,10 @@
+Flask
+Flask-CORS
+Werkzeug
+pytest
 pandas
+numpy
+scikit-learn==1.9.1
+xgboost==3.4.1
+joblib
 ipykernel
-scikit-learn

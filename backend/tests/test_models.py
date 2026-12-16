@@ -30,4 +30,33 @@ def test_models_inventory_endpoint(client):
     assert isinstance(data['models'], list)
 
     model_ids = {m['id'] for m in data['models']}
-    assert {'naive_bayes', 'random_forest', 'svm', 'logistic_regression', 'decision_tree'}.issubset(model_ids)
+    assert model_ids == {'naive_bayes', 'random_forest', 'svm', 'xgboost', 'decision_tree'}
+
+
+def test_registry_prefers_first_directory_and_ignores_baselines(tmp_path, monkeypatch):
+    from backend.services import model_service
+
+    preferred = tmp_path / 'preferred'
+    legacy = tmp_path / 'saved_models'
+    preferred.mkdir()
+    legacy.mkdir()
+    (preferred / 'decision_tree_full.joblib').touch()
+    (legacy / 'decision_tree_full.joblib').touch()
+    (legacy / 'decision_tree_reduced.joblib').touch()
+    (legacy / 'logistic_regression_full.joblib').touch()
+    (legacy / 'dummy_full.joblib').touch()
+
+    loaded_paths = []
+
+    def load(path):
+        loaded_paths.append(path)
+        return type('Pipeline', (), {'predict': lambda self, values: values})()
+
+    monkeypatch.setattr(model_service.joblib, 'load', load)
+    registry = model_service.ModelRegistry([preferred, legacy])
+    assert loaded_paths == [
+        preferred / 'decision_tree_full.joblib',
+        legacy / 'decision_tree_reduced.joblib',
+    ]
+    decision_tree = next(model for model in registry.list_models()['models'] if model['id'] == 'decision_tree')
+    assert all(variant['available'] for variant in decision_tree['variants'].values())
