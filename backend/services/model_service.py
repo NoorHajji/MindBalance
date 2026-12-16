@@ -33,10 +33,13 @@ class ModelRegistry:
                 if (model_key, feature_set) in self._models:
                     continue
                 try:
-                    self._models[(model_key, feature_set)] = joblib.load(file_path)
+                    pipeline = joblib.load(file_path)
+                    if not callable(getattr(pipeline, 'predict', None)):
+                        raise ValueError('Artifact does not provide a prediction method.')
+                    self._models[(model_key, feature_set)] = pipeline
                     self._paths[(model_key, feature_set)] = file_path
                 except Exception as exc:
-                    self._load_errors[file_path.name] = str(exc)
+                    self._load_errors[str(file_path)] = str(exc)
 
     @staticmethod
     def _parse_filename(stem):
@@ -44,7 +47,8 @@ class ModelRegistry:
             suffix = f'_{fset}'
             if stem.endswith(suffix):
                 model_key = stem[: -len(suffix)].lower()
-                return model_key, fset
+                if model_key in EXPECTED_MODELS:
+                    return model_key, fset
         return None
 
     def get_model(self, model_name, feature_set):
@@ -60,9 +64,8 @@ class ModelRegistry:
 
     def list_models(self):
         """Return structured inventory of all expected and currently loaded models."""
-        all_keys = set(EXPECTED_MODELS.keys()) | {m for (m, _) in self._models.keys()}
         items = []
-        for model_key in sorted(all_keys):
+        for model_key in sorted(EXPECTED_MODELS):
             variants = {}
             for fset in FEATURE_SETS:
                 loaded = (model_key, fset) in self._models
@@ -72,7 +75,7 @@ class ModelRegistry:
                 }
             items.append({
                 'id': model_key,
-                'name': EXPECTED_MODELS.get(model_key, model_key.replace('_', ' ').title()),
+                'name': EXPECTED_MODELS[model_key],
                 'available': any(v['available'] for v in variants.values()),
                 'variants': variants,
             })
