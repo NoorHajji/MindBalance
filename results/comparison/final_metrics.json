@@ -1,0 +1,8 @@
+{
+    "model": "SVM",
+    "feature_set": "reduced",
+    "accuracy": 0.8632075471698113,
+    "macro_precision": 0.8543382543382543,
+    "macro_recall": 0.8239676634054476,
+    "macro_f1": 0.8378290918336685
+}
