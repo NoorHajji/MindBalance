@@ -30,7 +30,8 @@ export class ApiError extends Error {
 
 export async function apiRequest<T>(
   endpoint: string,
-  options: RequestInit = {}
+  options: RequestInit = {},
+  decode: (response: Response) => Promise<unknown> = (response) => response.json()
 ): Promise<T> {
   const headers = new Headers(options.headers);
 
@@ -58,17 +59,29 @@ export async function apiRequest<T>(
   }
 
   if (!response.ok) {
-    const data: ApiErrorResponse | null = await response
+    const data: (ApiErrorResponse | { error: string; details?: string[] | string }) | null = await response
       .json()
       .catch(() => null);
 
+    if (data && typeof data.error === "string") {
+      const details = "details" in data ? data.details : undefined;
+      throw new ApiError(data.error, response.status,
+        response.status === 400 && Array.isArray(details) ? "validation_error" : "http_error",
+        (Array.isArray(details) ? details : []).map((message) => ({ field: "", message })));
+    }
+
+    const structured = typeof data?.error === "object" ? data.error : undefined;
     throw new ApiError(
-      data?.error?.message || "Something went wrong.",
+      structured?.message || "Something went wrong.",
       response.status,
-      data?.error?.code || "unknown_error",
-      data?.error?.details || []
+      structured?.code || "unknown_error",
+      structured?.details || []
     );
   }
 
-  return (await response.json()) as T;
+  try {
+    return (await decode(response)) as T;
+  } catch {
+    throw new ApiError("The backend returned an invalid JSON response.", 502, "invalid_response");
+  }
 }

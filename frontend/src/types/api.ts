@@ -37,11 +37,14 @@ export interface ModelVariant {
   model: ModelId;
   feature_set: FeatureSet;
   available: boolean;
+  artifact?: string | null;
   dataset_id: string | null;
 }
 
 export interface ModelsResponse {
   models: ModelVariant[];
+  total_loaded?: number;
+  load_errors?: Record<string, string>;
 }
 
 export interface HealthResponse {
@@ -71,10 +74,14 @@ export interface Probability {
 export interface PredictionResponse {
   model: ModelId;
   feature_set: FeatureSet;
-  dataset_id: string;
+  dataset_id: string | null;
   class_id: ClassId;
   label: ClassLabel;
   probabilities: Probability[];
+  is_mock?: boolean;
+  model_name?: string;
+  inputs?: { label: string; value: string }[];
+  recommendations?: string[];
 }
 
 // ==================== Dataset ====================
@@ -92,7 +99,7 @@ export interface DatasetResponse {
 }
 
 export interface NumericSummary {
-  count: number;
+  count: number | null;
   mean: number | null;
   median: number | null;
   std: number | null;
@@ -135,9 +142,11 @@ export interface ResultSummary {
   model: ModelId;
   feature_set: FeatureSet;
   dataset_id: string;
-  evaluation_id: string;
-  split_id: string;
+  evaluation_id: string | null;
+  split_id: string | null;
   cv: CVMetrics | null;
+  initial_cv?: CVMetrics | null;
+  best_parameters?: Record<string, unknown> | null;
   test: TestMetrics | null;
 }
 
@@ -153,10 +162,11 @@ export interface ROCCurve {
 export interface FeatureImportance {
   feature: string;
   value: number;
-  method: string;
+  method: string | null;
 }
 
 export interface ResultDetail extends ResultSummary {
+  model_saved?: boolean;
   best_parameters: Record<string, unknown> | null;
   class_order: ClassId[];
   confusion_matrix: number[][] | null;
@@ -168,7 +178,7 @@ export interface ResultDetail extends ResultSummary {
 
 export interface ComparisonGroup {
   feature_set: FeatureSet;
-  split_id: string;
+  split_id: string | null;
   entries: ResultSummary[];
   best_model: ModelId | null;
 }

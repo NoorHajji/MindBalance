@@ -1,67 +1,134 @@
-import { useState } from 'react';
-import { useNavigate } from 'react-router-dom';
-// @ts-ignore
+import { useEffect, useState, type ChangeEvent } from 'react';
+import { Link } from 'react-router-dom';
+import { ApiError, isMockApi } from '../services/api';
+import { getDataset, getDatasetStatistics, uploadDataset } from '../services/datasetService';
+import type { Dataset, DatasetStatistics } from '../types/api';
 import './DatasetExplorer.css';
 
-interface StudentRecord {
-  id: number;
-  age: number;
-  gender: string;
-  academicLevel: string;
-  dailyUsage: number;
-  platform: string;
-  sleepHours: number;
-  academicImpact: 'Yes' | 'No';
-  mentalScore: number;
-  conflicts: number;
+const classLabels: Record<string, string> = { '0': 'Low', '1': 'Moderate', '2': 'High' };
+// Mirrors the shared preprocessing schema. The dataset API reports raw columns only.
+const reducedInputs = new Set([
+  'Age', 'Avg_Daily_Usage_Hours', 'Sleep_Hours_Per_Night', 'Gender', 'Academic_Level', 'Most_Used_Platform',
+]);
+const fullOnlyInputs = new Set([
+  'Mental_Health_Score', 'Conflicts_Over_Social_Media', 'Affects_Academic_Performance', 'Relationship_Status',
+]);
+const columnRole = (column: string) => reducedInputs.has(column) ? 'Full and Reduced'
+  : fullOnlyInputs.has(column) ? 'Full only' : column === 'Addicted_Score' ? 'Target source' : 'Dataset only';
+
+const numericKeys = ['count', 'mean', 'median', 'std', 'min', 'max'] as const;
+const errorMessage = (error: unknown) => error instanceof Error ? error.message : 'Unexpected error.';
+const hours = (value?: number | null) => value == null ? '—' : value.toFixed(1) + ' hrs';
+
+function Distribution({ counts, empty, labels = {} }: {
+  counts?: Record<string, number> | null;
+  empty: string;
+  labels?: Record<string, string>;
+}) {
+  const rows = Object.entries(counts ?? {}).sort((a, b) => b[1] - a[1]);
+  const total = rows.reduce((sum, [, count]) => sum + count, 0);
+  if (!total) return <p className="eda-note">{empty}</p>;
+
+  return <div className="eda-bars">
+    {rows.map(([name, count]) => {
+      const percent = count / total * 100;
+      return <div key={name} className="eda-bar-row">
+        <div className="eda-bar-meta">
+          <span>{labels[name] ?? name}</span><span>{count.toLocaleString()} ({percent.toFixed(1)}%)</span>
+        </div>
+        <div className="eda-bar-track" aria-hidden="true">
+          <div className="eda-bar-fill" style={{ width: percent + '%' }} />
+        </div>
+      </div>;
+    })}
+  </div>;
 }
 
-const DATASET_STATS = [
-  { label: 'Total Student Records', value: '705', icon: 'users' },
-  { label: 'Behavioral Features', value: '13', icon: 'layers' },
-  { label: 'Avg. Daily Usage', value: '4.9 hrs', icon: 'clock' },
-  { label: 'Avg. Sleep Duration', value: '6.8 hrs', icon: 'moon' },
-];
-
-const PLATFORM_SHARES = [
-  { name: 'Instagram', percent: 35 },
-  { name: 'TikTok', percent: 26 },
-  { name: 'YouTube', percent: 16 },
-  { name: 'Snapchat', percent: 11 },
-  { name: 'WhatsApp', percent: 7 },
-  { name: 'Twitter / X', percent: 5 },
-];
-
-const SAMPLE_ROWS: StudentRecord[] = [
-  { id: 1, age: 19, gender: 'Female', academicLevel: 'Undergraduate', dailyUsage: 5.2, platform: 'Instagram', sleepHours: 6.5, academicImpact: 'Yes', mentalScore: 6, conflicts: 3 },
-  { id: 2, age: 21, gender: 'Male', academicLevel: 'Undergraduate', dailyUsage: 2.1, platform: 'YouTube', sleepHours: 7.5, academicImpact: 'No', mentalScore: 8, conflicts: 0 },
-  { id: 3, age: 20, gender: 'Female', academicLevel: 'Undergraduate', dailyUsage: 6.0, platform: 'TikTok', sleepHours: 5.0, academicImpact: 'Yes', mentalScore: 5, conflicts: 4 },
-  { id: 4, age: 18, gender: 'Male', academicLevel: 'High School', dailyUsage: 3.0, platform: 'YouTube', sleepHours: 7.0, academicImpact: 'No', mentalScore: 7, conflicts: 1 },
-  { id: 5, age: 22, gender: 'Male', academicLevel: 'Graduate', dailyUsage: 4.5, platform: 'Instagram', sleepHours: 6.0, academicImpact: 'Yes', mentalScore: 6, conflicts: 2 },
-  { id: 6, age: 19, gender: 'Female', academicLevel: 'Undergraduate', dailyUsage: 7.2, platform: 'TikTok', sleepHours: 4.5, academicImpact: 'Yes', mentalScore: 4, conflicts: 5 },
-  { id: 7, age: 23, gender: 'Male', academicLevel: 'Graduate', dailyUsage: 1.5, platform: 'WhatsApp', sleepHours: 8.0, academicImpact: 'No', mentalScore: 9, conflicts: 0 },
-  { id: 8, age: 20, gender: 'Female', academicLevel: 'Undergraduate', dailyUsage: 4.8, platform: 'Snapchat', sleepHours: 6.2, academicImpact: 'Yes', mentalScore: 6, conflicts: 2 },
-];
-
-const PLATFORMS_FILTER = ['All', 'Instagram', 'TikTok', 'YouTube', 'Snapchat', 'WhatsApp'];
-
 export default function DatasetExplorer() {
-  const navigate = useNavigate();
-  const [selectedPlatform, setSelectedPlatform] = useState<string>('All');
-  const [searchTerm, setSearchTerm] = useState<string>('');
+  const [datasetId, setDatasetId] = useState<string>();
+  const [dataset, setDataset] = useState<Dataset>();
+  const [stats, setStats] = useState<DatasetStatistics>();
+  const [attempt, setAttempt] = useState(0);
+  const [loading, setLoading] = useState(true);
+  const [loadError, setLoadError] = useState('');
+  const [uploading, setUploading] = useState(false);
+  const [uploadErrors, setUploadErrors] = useState<string[]>([]);
+  const [warnings, setWarnings] = useState<string[]>([]);
+  const [uploadSuccess, setUploadSuccess] = useState('');
 
-  const filteredRows = SAMPLE_ROWS.filter((row) => {
-    const matchesPlatform = selectedPlatform === 'All' || row.platform === selectedPlatform;
-    const query = searchTerm.trim().toLowerCase();
-    const matchesSearch =
-      !query ||
-      row.gender.toLowerCase().includes(query) ||
-      row.academicLevel.toLowerCase().includes(query) ||
-      row.platform.toLowerCase().includes(query) ||
-      row.academicImpact.toLowerCase().includes(query) ||
-      String(row.age).includes(query);
-    return matchesPlatform && matchesSearch;
-  });
+  useEffect(() => {
+    let active = true;
+    async function load() {
+      try {
+        const { dataset: selected } = await getDataset(datasetId);
+        if (!active) return;
+        if (datasetId && datasetId !== selected.dataset_id) {
+          throw new Error('Received metadata for a different dataset.');
+        }
+        setDataset(selected);
+        if (selected.row_count === 0) return;
+        const summary = await getDatasetStatistics(selected.dataset_id);
+        if (!active) return;
+        if (summary.dataset_id !== selected.dataset_id) {
+          throw new Error('Received statistics for a different dataset.');
+        }
+        setStats(summary);
+      } catch (error) {
+        if (active) setLoadError(errorMessage(error));
+      } finally {
+        if (active) setLoading(false);
+      }
+    }
+    void load();
+    return () => { active = false; };
+  }, [datasetId, attempt]);
+
+  function reload(id: string | undefined) {
+    setDataset(undefined);
+    setStats(undefined);
+    setLoading(true);
+    setLoadError('');
+    setDatasetId(id);
+    setAttempt((previous) => previous + 1);
+  }
+
+  async function onUpload(event: ChangeEvent<HTMLInputElement>) {
+    const file = event.currentTarget.files?.[0];
+    event.currentTarget.value = '';
+    if (!file || isMockApi) return;
+    setUploadErrors([]);
+    setWarnings([]);
+    setUploadSuccess('');
+    if (!file.name.toLowerCase().endsWith('.csv')) {
+      setUploadErrors(['Select a CSV file.']);
+      return;
+    }
+    setUploading(true);
+    try {
+      const response = await uploadDataset(file);
+      setWarnings(response.warnings);
+      setUploadSuccess('CSV uploaded and validated.');
+      reload(response.dataset.dataset_id);
+    } catch (error) {
+      const details = error instanceof ApiError
+        ? error.details.map(({ field, message }) => field ? `${field}: ${message}` : message) : [];
+      setUploadErrors([errorMessage(error), ...details]);
+    } finally {
+      setUploading(false);
+    }
+  }
+
+  const summaryCards = [
+    { label: 'Total Student Records', value: dataset?.row_count.toLocaleString() ?? '—', icon: 'users' },
+    { label: 'Dataset Columns', value: dataset?.columns.length ?? '—', icon: 'layers' },
+    { label: 'Avg. Daily Usage', value: hours(stats?.numeric_summary.Avg_Daily_Usage_Hours?.mean), icon: 'clock' },
+    { label: 'Avg. Sleep Duration', value: hours(stats?.numeric_summary.Sleep_Hours_Per_Night?.mean), icon: 'moon' },
+  ];
+  const numeric = Object.entries(stats?.numeric_summary ?? {});
+  const categories = Object.entries(stats?.category_counts ?? {});
+  const missing = dataset?.columns.map((column) => stats?.missing_counts[column]) ?? [];
+  const missingTotal = missing.length && missing.every((count) => count !== undefined)
+    ? missing.reduce<number>((sum, count) => sum + (count ?? 0), 0) : undefined;
 
   return (
     <div className="eda-wrapper">
@@ -74,8 +141,7 @@ export default function DatasetExplorer() {
               Explore Student <span>Dataset</span>
             </h1>
             <p className="eda-subtitle">
-              A structured look into the behavioral survey dataset used to train MindBalance,
-              highlighting screen-time patterns, sleep duration, and academic impact across students.
+              Explore student survey columns, usage patterns, and available dataset statistics.
             </p>
           </div>
 
@@ -85,13 +151,40 @@ export default function DatasetExplorer() {
               <path d="M21 12c0 1.66-4 3-9 3s-9-1.34-9-3" />
               <path d="M3 5v14c0 1.66 4 3 9 3s9-1.34 9-3V5" />
             </svg>
-            Students_Social_Media_Addiction.csv
+            {dataset?.display_name ?? 'Dataset'}
           </div>
         </div>
 
-        {/* 4 Summary KPIs */}
+
+        <div className="eda-dataset-controls">
+          {isMockApi ? <span className="eda-note">Development mode · Mock data. CSV upload requires the real backend.</span>
+            : <label className="eda-note">Upload CSV
+                <input type="file" accept=".csv,text/csv" onChange={onUpload} disabled={uploading || loading} />
+              </label>}
+          {datasetId && <button type="button" className="eda-filter-btn" disabled={uploading} onClick={() => {
+            setWarnings([]);
+            setUploadErrors([]);
+            setUploadSuccess('');
+            reload(undefined);
+          }}>Return to original dataset</button>}
+          {uploading && <span role="status" className="eda-note">Uploading CSV…</span>}
+        </div>
+        {uploadErrors.length > 0 && <div role="alert" className="eda-note"><strong>Upload failed</strong>
+          {uploadErrors.map((message, i) => <div key={i}>{message}</div>)}
+        </div>}
+        {uploadSuccess && <p role="status" className="eda-note">{uploadSuccess}</p>}
+        {warnings.length > 0 && <div role="status" className="eda-note"><strong>Upload warnings</strong>
+          {warnings.map((message, i) => <div key={i}>{message}</div>)}
+        </div>}
+        {loading && <p role="status" className="eda-note">Loading dataset information…</p>}
+        {loadError && <div role="alert" className="eda-dataset-controls eda-note">
+          <span>{dataset ? 'Could not load statistics. ' : 'Could not load the dataset. '}{loadError}</span>
+          <button type="button" className="eda-filter-btn" disabled={uploading} onClick={() => reload(datasetId)}>Retry</button>
+        </div>}
+        {dataset?.row_count === 0 && <p role="status" className="eda-note">This dataset contains no records.</p>}
+
         <div className="eda-kpis">
-          {DATASET_STATS.map((stat) => (
+          {summaryCards.map((stat) => (
             <div key={stat.label} className="eda-kpi-card">
               <div className="eda-kpi-icon">
                 {stat.icon === 'users' && (
@@ -129,172 +222,79 @@ export default function DatasetExplorer() {
           ))}
         </div>
 
-        {/* Middle Section: Platform Distribution + Key Takeaways */}
-        <div className="eda-mid-grid">
-          <div className="eda-panel">
-            <div>
-              <h3 className="eda-panel-title">
-                Most Used Platforms
-                <span className="eda-panel-sub">Share of Students</span>
+
+        {dataset && dataset.row_count > 0 && <>
+          <div className="eda-mid-grid">
+            <div className="eda-panel">
+              <h3 className="eda-panel-title">Most Used Platforms
+                <span className="eda-panel-sub">Share of categories returned by the API</span>
               </h3>
+              <Distribution counts={stats?.category_counts.Most_Used_Platform} empty="Platform distribution is unavailable for this dataset." />
             </div>
-
-            <div className="eda-bars">
-              {PLATFORM_SHARES.map((p) => (
-                <div key={p.name} className="eda-bar-row">
-                  <div className="eda-bar-meta">
-                    <span>{p.name}</span>
-                    <span>{p.percent}%</span>
-                  </div>
-                  <div className="eda-bar-track">
-                    <div className="eda-bar-fill" style={{ width: `${p.percent * 2.4}%` }} />
-                  </div>
-                </div>
-              ))}
-            </div>
-          </div>
-
-          <div className="eda-panel">
-            <div>
-              <h3 className="eda-panel-title">
-                Key EDA Takeaways
-                <span className="eda-panel-sub">Observed Patterns</span>
+            <div className="eda-panel">
+              <h3 className="eda-panel-title">Target Class Distribution
+                <span className="eda-panel-sub">Share of labeled records</span>
               </h3>
-            </div>
-
-            <div className="eda-insights-list">
-              <div className="eda-insight-item">
-                <span className="eda-insight-dot">1</span>
-                <p className="eda-insight-text">
-                  <strong>Screen Time vs. Sleep:</strong> Students exceeding 5 hours of daily social
-                  media usage show noticeably shorter sleep duration (often under 6 hours).
-                </p>
-              </div>
-
-              <div className="eda-insight-item">
-                <span className="eda-insight-dot">2</span>
-                <p className="eda-insight-text">
-                  <strong>Academic Disruption:</strong> Short-form video platforms (TikTok and
-                  Instagram) correlate with higher self-reported academic performance impact.
-                </p>
-              </div>
-
-              <div className="eda-insight-item">
-                <span className="eda-insight-dot">3</span>
-                <p className="eda-insight-text">
-                  <strong>Mental Well-Being Score:</strong> Balanced daily usage (&le;3h) and
-                  consistent 7–8h sleep align with higher mental well-being scores (8–9/10).
-                </p>
-              </div>
+              <Distribution counts={stats?.target_distribution} labels={classLabels} empty="Target class distribution is unavailable for this dataset." />
             </div>
           </div>
-        </div>
 
-        {/* Interactive Sample Data Preview Table */}
-        <div className="eda-table-section">
-          <div className="eda-table-toolbar">
+          <section className="eda-table-section">
             <div>
-              <h3 className="eda-panel-title" style={{ marginBottom: 0 }}>
-                Sample Dataset Records
-              </h3>
-              <span className="eda-panel-sub">Filter by platform or search student attributes</span>
+              <h3 className="eda-panel-title">Dataset Columns and Missing Values</h3>
+              <p className="eda-note">
+                {missingTotal === undefined ? 'Total missing values are unavailable.' : 'Total missing values: ' + missingTotal.toLocaleString() + '.'}
+                {' '}Model input roles follow the shared Full and Reduced schemas. Country and Student_ID are exploration columns.
+              </p>
             </div>
+            {dataset.columns.length ? <div className="eda-table-wrap">
+              <table className="eda-table">
+                <thead><tr><th scope="col">Column</th><th scope="col">Missing values</th><th scope="col">Model input role</th></tr></thead>
+                <tbody>{dataset.columns.map((column) => <tr key={column}>
+                  <td>{column}</td><td>{stats?.missing_counts[column]?.toLocaleString() ?? 'Unavailable'}</td><td>{columnRole(column)}</td>
+                </tr>)}</tbody>
+              </table>
+            </div> : <p className="eda-note">No column names are available.</p>}
+          </section>
 
-            <div style={{ display: 'flex', alignItems: 'center', gap: '0.65rem', flexWrap: 'wrap' }}>
-              <input
-                type="text"
-                value={searchTerm}
-                onChange={(e) => setSearchTerm(e.target.value)}
-                placeholder="Search gender, level, age..."
-                style={{
-                  padding: '0.42rem 0.9rem',
-                  borderRadius: '999px',
-                  border: '1.5px solid #e2e0ed',
-                  background: '#ffffff',
-                  fontSize: '0.8rem',
-                  color: '#1f1b38',
-                  outline: 'none',
-                }}
-              />
-              <div className="eda-filter-pills">
-                {PLATFORMS_FILTER.map((platform) => (
-                  <button
-                    key={platform}
-                    type="button"
-                    className={`eda-filter-btn ${selectedPlatform === platform ? 'active' : ''}`}
-                    onClick={() => setSelectedPlatform(platform)}
-                  >
-                    {platform}
-                  </button>
-                ))}
-              </div>
-            </div>
-          </div>
+          <section className="eda-table-section">
+            <h3 className="eda-panel-title">Numeric Summaries</h3>
+            {numeric.length ? <div className="eda-table-wrap">
+              <table className="eda-table">
+                <thead><tr><th scope="col">Column</th>{numericKeys.map((key) => (
+                  <th scope="col" key={key}>{key === 'std' ? 'Std. dev.' : key[0].toUpperCase() + key.slice(1)}</th>
+                ))}</tr></thead>
+                <tbody>{numeric.map(([column, summary]) => <tr key={column}>
+                  <td>{column}</td>{numericKeys.map((key) => (
+                    <td key={key}>{summary[key]?.toLocaleString(undefined, { maximumFractionDigits: 2 }) ?? '—'}</td>
+                  ))}
+                </tr>)}</tbody>
+              </table>
+            </div> : <p className="eda-note">Numeric summaries are unavailable for this dataset.</p>}
+          </section>
 
-          <div className="eda-table-wrap">
-            <table className="eda-table">
-              <thead>
-                <tr>
-                  <th>ID</th>
-                  <th>Age</th>
-                  <th>Gender</th>
-                  <th>Academic Level</th>
-                  <th>Daily Usage</th>
-                  <th>Platform</th>
-                  <th>Sleep / Night</th>
-                  <th>Academic Impact</th>
-                  <th>Mental Score</th>
-                  <th>Conflicts</th>
-                </tr>
-              </thead>
-              <tbody>
-                {filteredRows.length === 0 ? (
-                  <tr>
-                    <td colSpan={10} style={{ textAlign: 'center', color: '#64607d', padding: '1.25rem' }}>
-                      No matching sample records found.
-                    </td>
-                  </tr>
-                ) : (
-                  filteredRows.map((row) => (
-                    <tr key={row.id}>
-                      <td>#{row.id}</td>
-                      <td>{row.age}</td>
-                      <td>{row.gender}</td>
-                      <td>{row.academicLevel}</td>
-                      <td>{row.dailyUsage} hrs</td>
-                      <td>
-                        <strong>{row.platform}</strong>
-                      </td>
-                      <td>{row.sleepHours} hrs</td>
-                      <td>
-                        <span className={row.academicImpact === 'Yes' ? 'eda-badge-yes' : 'eda-badge-no'}>
-                          {row.academicImpact}
-                        </span>
-                      </td>
-                      <td>
-                        <span className="eda-score-pill">{row.mentalScore} / 10</span>
-                      </td>
-                      <td>{row.conflicts} / 5</td>
-                    </tr>
-                  ))
-                )}
-              </tbody>
-            </table>
-          </div>
-        </div>
+          <section className="eda-table-section">
+            <h3 className="eda-panel-title">Categorical Distributions</h3>
+            {categories.length > 0 && <p className="eda-note">Flask returns up to 10 categories per column. Percentages are shares of the displayed counts.</p>}
+            {categories.length ? categories.map(([column, counts]) => <details key={column}>
+              <summary>{column}</summary>
+              <Distribution counts={counts} empty="No category counts are available." />
+            </details>) : <p className="eda-note">Categorical distributions are unavailable for this dataset.</p>}
+          </section>
+        </>}
 
         {/* Footer */}
         <div className="eda-footer">
           <span className="eda-note">
-            ⓘ Summary metrics reflect exploratory analysis on the cleaned student survey dataset.
+            {dataset?.source === 'original' ? <Link to="/analysis">Original dataset analysis (static EDA)</Link>
+              : dataset?.source === 'upload' ? 'Uploading a dataset does not train a model or create evaluation results.' : null}
           </span>
-          <button
-            type="button"
+          {dataset && <Link
             className="eda-cta"
-            onClick={() => navigate('/evaluation')}
+            to={dataset.source === 'upload' ? `/evaluation?dataset_id=${encodeURIComponent(dataset.dataset_id)}` : '/evaluation'}
           >
             View Model Results →
-          </button>
+          </Link>}
         </div>
       </div>
     </div>
