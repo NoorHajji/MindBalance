@@ -1,25 +1,26 @@
-﻿"""Configuration settings for the MindBalance Prediction API."""
+"""Configuration settings for the MindBalance Prediction API."""
 
 from pathlib import Path
 
-BASE_DIR = Path.cwd()
+BASE_DIR = Path(__file__).resolve().parent.parent
 
 MODEL_SEARCH_DIRS = [
-    BASE_DIR / 'results',
     BASE_DIR / 'backend' / 'models',
+    BASE_DIR / 'models',
+    BASE_DIR / 'saved_models',
+    BASE_DIR / 'results',
 ]
 
 EXPECTED_MODELS = {
     'naive_bayes': 'Naive Bayes',
     'random_forest': 'Random Forest',
     'svm': 'Support Vector Machine (SVM)',
-    'logistic_regression': 'Logistic Regression',
-    'decision_tree': 'Decision Tree',
     'xgboost': 'XGBoost',
+    'decision_tree': 'Decision Tree',
 }
 
 FEATURE_SETS = ('full', 'reduced')
-
+# Approved selection in results/comparison/selection.json.
 DEFAULT_MODEL = 'svm'
 DEFAULT_FEATURE_SET = 'reduced'
 

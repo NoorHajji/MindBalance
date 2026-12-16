@@ -424,6 +424,8 @@
 }
 
 .eda-cta {
+  text-decoration: none;
+  text-align: center;
   background: linear-gradient(135deg, #6852d6 0%, #523db3 100%);
   color: #ffffff;
   border: none;
@@ -466,4 +468,31 @@
     align-items: stretch;
     text-align: center;
   }
+}
+/* Dataset loading and upload controls */
+.eda-dataset-controls {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.7rem;
+}
+
+.eda-dataset-controls label {
+  display: grid;
+  gap: 0.4rem;
+  min-width: 0;
+}
+
+.eda-dataset-pill {
+  overflow-wrap: anywhere;
+  min-width: 0;
+}
+
+.eda-dataset-controls input {
+  max-width: 100%;
+}
+
+.eda-filter-btn:disabled {
+  opacity: 0.6;
+  cursor: default;
 }

@@ -426,3 +426,25 @@
     text-align: center;
   }
 }
+/* Evaluation selectors and responsive plots */
+.eval-controls {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.8rem;
+}
+
+.eval-controls select,
+.eval-row-button {
+  font: inherit;
+  color: #49358e;
+  background: #fff;
+  border: 1px solid #dcd3ff;
+  border-radius: 8px;
+  padding: 0.3rem 0.55rem;
+}
+
+.eval-row-button { cursor: pointer; }
+.eval-roc { display: block; width: 100%; max-width: 30rem; height: auto; }
+.eval-parameters { white-space: pre-wrap; overflow-wrap: anywhere; }
+.eval-mid-grid > .eval-panel { min-width: 0; }
