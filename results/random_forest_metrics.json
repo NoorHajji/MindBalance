@@ -5,13 +5,33 @@
       "accuracy": 0.8443,
       "macro_precision": 0.8224,
       "macro_recall": 0.7993,
-      "macro_f1": 0.8093
+      "macro_f1": 0.8093,
+      "roc_auc": 0.9636
     },
     "full": {
       "accuracy": 0.9858,
       "macro_precision": 0.9862,
       "macro_recall": 0.9721,
-      "macro_f1": 0.9788
+      "macro_f1": 0.9788,
+      "roc_auc": 0.9961
+    }
+  },
+  "reduced": {
+    "final_test": {
+      "test_accuracy": 0.8443,
+      "test_precision_macro": 0.8224,
+      "test_recall_macro": 0.7993,
+      "test_f1_macro": 0.8093,
+      "test_roc_auc_ovr_macro": 0.9636
+    }
+  },
+  "full": {
+    "final_test": {
+      "test_accuracy": 0.9858,
+      "test_precision_macro": 0.9862,
+      "test_recall_macro": 0.9721,
+      "test_f1_macro": 0.9788,
+      "test_roc_auc_ovr_macro": 0.9961
     }
   }
 }

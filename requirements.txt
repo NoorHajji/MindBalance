@@ -1,3 +1,11 @@
 pandas
+numpy
 ipykernel
 scikit-learn
+joblib
+matplotlib
+seaborn
+xgboost
+Flask
+Flask-CORS
+pytest

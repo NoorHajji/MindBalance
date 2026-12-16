@@ -1,8 +1,8 @@
-"""Configuration settings for the MindBalance Prediction API."""
+﻿"""Configuration settings for the MindBalance Prediction API."""
 
 from pathlib import Path
 
-BASE_DIR = Path(__file__).resolve().parent.parent
+BASE_DIR = Path.cwd()
 
 MODEL_SEARCH_DIRS = [
     BASE_DIR / 'results',
@@ -15,11 +15,13 @@ EXPECTED_MODELS = {
     'svm': 'Support Vector Machine (SVM)',
     'logistic_regression': 'Logistic Regression',
     'decision_tree': 'Decision Tree',
+    'xgboost': 'XGBoost',
 }
 
 FEATURE_SETS = ('full', 'reduced')
-DEFAULT_MODEL = 'random_forest'
-DEFAULT_FEATURE_SET = 'full'
+
+DEFAULT_MODEL = 'svm'
+DEFAULT_FEATURE_SET = 'reduced'
 
 CORS_ORIGINS = [
     'http://localhost:5173',
