@@ -1,0 +1,37 @@
+{
+    "status": "final",
+    "model": "SVM",
+    "feature_set": "reduced",
+    "stage": "Optimized",
+    "cv_macro_f1": 0.8361980704985783,
+    "cv_accuracy": 0.8660276231704802,
+    "cv_precision": 0.8507643202779815,
+    "cv_recall": 0.8289659333518984,
+    "cv_f1_std": 0.07075254893251072,
+    "generalization_gap": 0.08527391762588676,
+    "input_features": [
+        "Age",
+        "Avg_Daily_Usage_Hours",
+        "Sleep_Hours_Per_Night",
+        "Gender",
+        "Academic_Level",
+        "Most_Used_Platform"
+    ],
+    "classes": {
+        "0": "Low",
+        "1": "Moderate",
+        "2": "High"
+    },
+    "training_records": 493,
+    "testing_records": 212,
+    "cv_folds": 5,
+    "holdout_previously_examined": true,
+    "test_metrics": {
+        "model": "SVM",
+        "feature_set": "reduced",
+        "accuracy": 0.8632075471698113,
+        "macro_precision": 0.8543382543382543,
+        "macro_recall": 0.8239676634054476,
+        "macro_f1": 0.8378290918336685
+    }
+}
