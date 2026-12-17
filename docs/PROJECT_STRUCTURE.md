@@ -13,6 +13,8 @@ MindBalance/
 │   ├── package.json, package-lock.json, .env.example
 │   └── src/                              pages, API clients, types and mock fixtures
 ├── notebooks/                            original EDA, preprocessing, training and comparison work
+│   ├── decision_tree.ipynb, logistic_regression.ipynb
+│   └── other model and analysis notebooks
 ├── results/
 │   ├── comparison/                       saved CV/fold results and model selection record
 │   ├── figures/                          saved evaluation plots
