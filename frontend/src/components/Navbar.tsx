@@ -1,6 +1,6 @@
 
 import { useEffect, useState, type ReactNode } from 'react';
-import { Link, NavLink } from 'react-router-dom';
+import { Link, NavLink, useLocation, useMatch } from 'react-router-dom';
 import './Navbar.css';
 
 const navigation = [
@@ -82,6 +82,8 @@ function NavIcon({ name }: { name: NavIconName }) {
 }
 
 export default function Navbar() {
+  const { state } = useLocation();
+  const analysisActive = useMatch('/prediction-analysis') !== null;
   const [isDark, setIsDark] = useState(() => {
     return localStorage.getItem('mindbalance-theme') === 'dark';
   });
@@ -116,7 +118,12 @@ export default function Navbar() {
         className="mb-navigation"
         aria-label="Main navigation"
       >
-        {navigation.map((item) => (
+        {navigation.map((item) => item.path === '/prediction-result' && analysisActive ? (
+          <Link key={item.path} to={item.path} state={state} className="mb-nav-link mb-nav-active" aria-current="location">
+            <NavIcon name={item.icon} />
+            <span>{item.label}</span>
+          </Link>
+        ) : (
           <NavLink
             key={item.path}
             to={item.path}
