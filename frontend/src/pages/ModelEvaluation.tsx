@@ -88,6 +88,7 @@ export default function ModelEvaluation() {
   const roc = result?.roc?.filter((curve) => curve.fpr.length > 1 && curve.fpr.length === curve.tpr.length &&
     [...curve.fpr, ...curve.tpr].every((value) => Number.isFinite(value) && value >= 0 && value <= 1)) ?? [];
   const importance = result?.feature_importance?.filter(({ value }) => Number.isFinite(value)) ?? [];
+  const permutation = importance.some((item) => item.method === 'permutation');
   const maxImportance = Math.max(0, ...importance.map(({ value }) => Math.abs(value)));
   const retry = () => setAttempt((previous) => previous + 1);
 
@@ -107,9 +108,21 @@ export default function ModelEvaluation() {
           <div>
             <span className="eval-winner-tag">Approved assessment model</span>
             <h2 className="eval-winner-name">SVM · Reduced</h2>
-            <p className="eval-winner-desc">Project selection for the student assessment. Academic filters apply to this page.</p>
+            <p className="eval-winner-desc">The assessment uses six inputs. The Reduced selection avoids relying on potentially target-related variables.</p>
           </div>
         </div>
+
+        {!loading && isOriginalDataset(datasetId) && !isMockApi && featureSets.map((set) => {
+          const ranked = groups.filter((group) => group.feature_set === set).flatMap((group) => group.entries)
+            .filter((entry) => entry.cv?.macro_f1_mean != null)
+            .sort((a, b) => (b.cv?.macro_f1_mean ?? 0) - (a.cv?.macro_f1_mean ?? 0));
+          if (!ranked.length) return null;
+          const score = percent(ranked[0].cv?.macro_f1_mean);
+          const tied = ranked.filter((entry) => percent(entry.cv?.macro_f1_mean) === score);
+          return <p key={set} className="eval-note">
+            {set === 'full' ? 'Full' : 'Reduced'} CV leader{tied.length > 1 ? 's at displayed precision' : ''} · {tied.map(({ model }) => names[model]).join(', ')} ({score})
+          </p>;
+        })}
 
         <div className="eval-controls">
           <label>Model <select value={model} onChange={(event) => setModel(event.target.value as ModelId)}>
@@ -180,7 +193,7 @@ export default function ModelEvaluation() {
                   ['Mean Accuracy', 'accuracy_mean'], ['Accuracy SD', 'accuracy_std'],
                   ['Mean Macro F1', 'macro_f1_mean'], ['Macro F1 SD', 'macro_f1_std'],
                 ] as const).map(([label, key]) => <tr key={key}><td>{label}</td>
-                  <td>{percent(summary?.initial_cv?.[key])}</td><td>{percent(summary?.cv?.[key])}</td>
+                  <td>{percent(result?.initial_cv?.[key] ?? summary?.initial_cv?.[key])}</td><td>{percent(result?.cv?.[key] ?? summary?.cv?.[key])}</td>
                 </tr>)}</tbody>
               </table></div>
               <div><h4 className="eval-panel-title">Best Hyperparameters</h4>
@@ -196,7 +209,7 @@ export default function ModelEvaluation() {
                 <tbody>{([
                   ['Accuracy', 'accuracy'], ['Macro Precision', 'macro_precision'], ['Macro Recall', 'macro_recall'],
                   ['Macro F1', 'macro_f1'], ['Multiclass ROC-AUC (OvR)', 'macro_ovr_auc'],
-                ] as const).map(([label, key]) => <tr key={key}><td>{label}</td><td>{percent(summary?.test?.[key])}</td></tr>)}</tbody>
+                ] as const).map(([label, key]) => <tr key={key}><td>{label}</td><td>{percent(result?.test?.[key] ?? summary?.test?.[key])}</td></tr>)}</tbody>
               </table></div>
             </section>
             <section className="eval-panel">
@@ -229,10 +242,11 @@ export default function ModelEvaluation() {
           </div>
 
           <section className="eval-panel">
-            <h3 className="eval-panel-title">Feature Importance</h3>
+            <h3 className="eval-panel-title">{permutation ? 'Permutation Importance' : 'Feature Importance'}</h3>
+            {permutation && <p className="eval-note">Mean change in macro F1 after shuffling each original input, with standard deviation across 20 repeats on the shared holdout. These are model-level associations. Negative values indicate that shuffling improved the score.</p>}
             {importance.length ? <div className="eval-features-list">
               {importance.map((item) => <div key={item.feature} className="eval-feat-row">
-                <div className="eval-feat-meta"><span>{item.feature}</span><span>{item.value.toLocaleString(undefined, { maximumFractionDigits: 5 })}</span></div>
+                <div className="eval-feat-meta"><span>{item.feature}</span><span>{item.value.toLocaleString(undefined, { maximumFractionDigits: 5 })}{item.std != null && ` ± ${item.std.toFixed(5)}`}</span></div>
                 <div className="eval-feat-track" aria-hidden="true"><div className="eval-feat-fill"
                   style={{ width: maxImportance ? `${Math.abs(item.value) / maxImportance * 100}%` : '0%' }} /></div>
               </div>)}

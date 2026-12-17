@@ -1,7 +1,7 @@
-import { useEffect, useState, type ChangeEvent } from 'react';
+import { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
-import { ApiError, isMockApi } from '../services/api';
-import { getDataset, getDatasetStatistics, uploadDataset } from '../services/datasetService';
+import { isMockApi } from '../services/api';
+import { getDataset, getDatasetStatistics, originalDatasetId } from '../services/datasetService';
 import type { Dataset, DatasetStatistics } from '../types/api';
 import './DatasetExplorer.css';
 
@@ -45,24 +45,18 @@ function Distribution({ counts, empty, labels = {} }: {
 }
 
 export default function DatasetExplorer() {
-  const [datasetId, setDatasetId] = useState<string>();
   const [dataset, setDataset] = useState<Dataset>();
   const [stats, setStats] = useState<DatasetStatistics>();
   const [attempt, setAttempt] = useState(0);
   const [loading, setLoading] = useState(true);
   const [loadError, setLoadError] = useState('');
-  const [uploading, setUploading] = useState(false);
-  const [uploadErrors, setUploadErrors] = useState<string[]>([]);
-  const [warnings, setWarnings] = useState<string[]>([]);
-  const [uploadSuccess, setUploadSuccess] = useState('');
-
   useEffect(() => {
     let active = true;
     async function load() {
       try {
-        const { dataset: selected } = await getDataset(datasetId);
+        const { dataset: selected } = await getDataset(originalDatasetId);
         if (!active) return;
-        if (datasetId && datasetId !== selected.dataset_id) {
+        if (originalDatasetId !== selected.dataset_id) {
           throw new Error('Received metadata for a different dataset.');
         }
         setDataset(selected);
@@ -81,41 +75,14 @@ export default function DatasetExplorer() {
     }
     void load();
     return () => { active = false; };
-  }, [datasetId, attempt]);
+  }, [attempt]);
 
-  function reload(id: string | undefined) {
+  function reload() {
     setDataset(undefined);
     setStats(undefined);
     setLoading(true);
     setLoadError('');
-    setDatasetId(id);
     setAttempt((previous) => previous + 1);
-  }
-
-  async function onUpload(event: ChangeEvent<HTMLInputElement>) {
-    const file = event.currentTarget.files?.[0];
-    event.currentTarget.value = '';
-    if (!file || isMockApi) return;
-    setUploadErrors([]);
-    setWarnings([]);
-    setUploadSuccess('');
-    if (!file.name.toLowerCase().endsWith('.csv')) {
-      setUploadErrors(['Select a CSV file.']);
-      return;
-    }
-    setUploading(true);
-    try {
-      const response = await uploadDataset(file);
-      setWarnings(response.warnings);
-      setUploadSuccess('CSV uploaded and validated.');
-      reload(response.dataset.dataset_id);
-    } catch (error) {
-      const details = error instanceof ApiError
-        ? error.details.map(({ field, message }) => field ? `${field}: ${message}` : message) : [];
-      setUploadErrors([errorMessage(error), ...details]);
-    } finally {
-      setUploading(false);
-    }
   }
 
   const summaryCards = [
@@ -156,30 +123,11 @@ export default function DatasetExplorer() {
         </div>
 
 
-        <div className="eda-dataset-controls">
-          {isMockApi ? <span className="eda-note">Development mode · Mock data. CSV upload requires the real backend.</span>
-            : <label className="eda-note">Upload CSV
-                <input type="file" accept=".csv,text/csv" onChange={onUpload} disabled={uploading || loading} />
-              </label>}
-          {datasetId && <button type="button" className="eda-filter-btn" disabled={uploading} onClick={() => {
-            setWarnings([]);
-            setUploadErrors([]);
-            setUploadSuccess('');
-            reload(undefined);
-          }}>Return to original dataset</button>}
-          {uploading && <span role="status" className="eda-note">Uploading CSV…</span>}
-        </div>
-        {uploadErrors.length > 0 && <div role="alert" className="eda-note"><strong>Upload failed</strong>
-          {uploadErrors.map((message, i) => <div key={i}>{message}</div>)}
-        </div>}
-        {uploadSuccess && <p role="status" className="eda-note">{uploadSuccess}</p>}
-        {warnings.length > 0 && <div role="status" className="eda-note"><strong>Upload warnings</strong>
-          {warnings.map((message, i) => <div key={i}>{message}</div>)}
-        </div>}
+        {isMockApi && <p className="eda-note">Development mode · Mock data</p>}
         {loading && <p role="status" className="eda-note">Loading dataset information…</p>}
         {loadError && <div role="alert" className="eda-dataset-controls eda-note">
           <span>{dataset ? 'Could not load statistics. ' : 'Could not load the dataset. '}{loadError}</span>
-          <button type="button" className="eda-filter-btn" disabled={uploading} onClick={() => reload(datasetId)}>Retry</button>
+          <button type="button" className="eda-filter-btn" onClick={reload}>Retry</button>
         </div>}
         {dataset?.row_count === 0 && <p role="status" className="eda-note">This dataset contains no records.</p>}
 
@@ -286,12 +234,11 @@ export default function DatasetExplorer() {
         {/* Footer */}
         <div className="eda-footer">
           <span className="eda-note">
-            {dataset?.source === 'original' ? <Link to="/analysis">Original dataset analysis (static EDA)</Link>
-              : dataset?.source === 'upload' ? 'Uploading a dataset does not train a model or create evaluation results.' : null}
+            {dataset && <Link to="/analysis">Original dataset analysis (static EDA)</Link>}
           </span>
           {dataset && <Link
             className="eda-cta"
-            to={dataset.source === 'upload' ? `/evaluation?dataset_id=${encodeURIComponent(dataset.dataset_id)}` : '/evaluation'}
+            to="/evaluation"
           >
             View Model Results →
           </Link>}

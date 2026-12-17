@@ -9,7 +9,7 @@
 | model | `naive_bayes`, `decision_tree`, `random_forest`, `xgboost`, `svm` |
 | feature_set | `full` or `reduced` |
 | class | `0` = Low (1–4), `1` = Moderate (5–6), `2` = High (7–10) |
-| dataset_id | `students_social_media_addiction` for the original training source; a server-issued opaque ID for each accepted upload |
+| dataset_id | `students_social_media_addiction` for the original training source; a server-issued opaque ID for a previously imported dataset |
 
 Feature names, ranges, and class definitions follow `backend/preprocessing.py`. The project’s class names are educational categories.
 
@@ -39,7 +39,7 @@ Notation below lists JSON property names and types. Response bodies use JSON. Al
 | POST /api/predict | JSON `{model: ModelId, feature_set: FeatureSet, features: object}` | 200 `{model, feature_set, dataset_id, class_id: integer, label: string, probabilities: Probability[]}` |
 | GET /api/dataset | Optional query `dataset_id` | 200 `{dataset: Dataset}` |
 | GET /api/dataset/statistics | Optional query `dataset_id` | 200 `{dataset_id, row_count: integer, missing_counts: object, numeric_summary: object, category_counts: object, target_distribution: object or null}` |
-| POST /api/dataset/upload | Multipart form field `file`, containing one CSV | 201 `{dataset: Dataset, warnings: string[]}` |
+| POST /api/dataset/upload | Retired public endpoint | 410 with a CSV upload disabled message |
 | GET /api/results | Optional query `dataset_id` | 200 `{dataset_id, results: ResultSummary[]}` |
 | GET /api/results/comparison | Optional query `dataset_id`; optional query `feature_set` | 200 `{dataset_id, groups: ComparisonGroup[]}` |
 | GET /api/results/<model>/<feature_set> | Model and feature set path parameters; optional query `dataset_id` | 200 `{result: ResultDetail}` |
@@ -52,7 +52,7 @@ Notation below lists JSON property names and types. Response bodies use JSON. Al
 - **ResultDetail** extends ResultSummary with `best_parameters: object or null`, `class_order: integer[]`, `confusion_matrix: integer[][] or null`, `roc: object[] or null`, and `feature_importance: object[] or null`. ROC entries contain `class_id`, `fpr: number[]`, `tpr: number[]`, and `auc: number`. Importance entries contain `feature: string`, `value: number`, and `method: string`.
 - **ComparisonGroup** has `feature_set`, `split_id`, `entries: ResultSummary[]`, and `best_model: ModelId or null`. Group comparable artifacts using the same dataset, feature set, and evaluation split. Rank by mean training CV macro F1. Leave the winner null if results cannot support a comparison.
 
-The upload endpoint accepts CSV only. Validate server-side size limits, encoding, a nonempty header, unique supported column names, and numeric values where applicable. Store files under generated names in `data/uploads/`. An upload may be explored under its own ID and does not replace the original training CSV or trigger model training. Return empty result lists for uploads with no matching evaluation. Detail requests without a matching artifact return 404. A result can be associated with an upload only if its recorded evaluation provenance identifies that upload.
+Explore Data automatically loads the bundled `students_social_media_addiction.csv` dataset by default. Flask identifies it as `default`. Public CSV uploads are disabled in both real and mock modes. Earlier imports may still be read through their existing IDs and remain isolated from the original dataset's evaluation results.
 
 ## Error envelope
 
@@ -66,4 +66,4 @@ The upload endpoint accepts CSV only. Validate server-side size limits, encoding
 }
 ```
 
-Use 400 for malformed request syntax, 404 for unknown resources or missing evaluation artifacts, 413 for an oversized upload, 415 for an unsupported upload media type, 422 for valid JSON or CSV with invalid fields, 503 for a temporarily unavailable registered model, and 500 for unexpected server errors. Use stable machine-readable codes. Keep traces and private paths out of client responses.
+Use 400 for malformed request syntax, 404 for unknown resources or missing evaluation artifacts, 410 for disabled CSV uploads, 422 for valid JSON with invalid fields, 503 for a temporarily unavailable registered model, and 500 for unexpected server errors. Use stable machine-readable codes. Keep traces and private paths out of client responses.

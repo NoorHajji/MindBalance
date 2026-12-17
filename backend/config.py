@@ -24,6 +24,8 @@ FEATURE_SETS = ('full', 'reduced')
 DEFAULT_MODEL = 'svm'
 DEFAULT_FEATURE_SET = 'reduced'
 
+MAX_DATASET_UPLOAD_BYTES = 5 * 1024 * 1024
+
 CORS_ORIGINS = [
     'http://localhost:5173',
     'http://127.0.0.1:5173',

@@ -116,11 +116,6 @@ export interface DatasetStatistics {
   target_distribution: Record<string, number> | null;
 }
 
-export interface DatasetUploadResponse {
-  dataset: Dataset;
-  warnings: string[];
-}
-
 // ==================== Evaluation Metrics ====================
 
 export interface CVMetrics {
@@ -163,6 +158,7 @@ export interface FeatureImportance {
   feature: string;
   value: number;
   method: string | null;
+  std?: number | null;
 }
 
 export interface ResultDetail extends ResultSummary {

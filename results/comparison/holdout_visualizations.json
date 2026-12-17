@@ -1,0 +1,3251 @@
+{
+  "provenance": {
+    "dataset_id": "default",
+    "dataset_file": "students_social_media_addiction.csv",
+    "dataset_sha256": "396c5612afa06d8f7b00f6451b97fa97e4bf67a037d9b47b4ae22145c6401ce3",
+    "partition": "shared_partition holdout",
+    "holdout_records": 212,
+    "training_records": 493,
+    "holdout_position_sha256": "63bf81c9cda55e9da8569bd1d99ae190819ab8b58e1facc1e66e106b091c88b1"
+  },
+  "models": {
+    "naive_bayes": {
+      "full": {
+        "confusion_matrix": {
+          "labels": [
+            "Low",
+            "Moderate",
+            "High"
+          ],
+          "matrix": [
+            [
+              28,
+              2,
+              0
+            ],
+            [
+              0,
+              53,
+              6
+            ],
+            [
+              0,
+              0,
+              123
+            ]
+          ]
+        },
+        "roc_curves": {
+          "macro_auc": 0.9964,
+          "curves": [
+            {
+              "label": "Low",
+              "fpr": [
+                0.0,
+                0.0,
+                0.0,
+                0.0055,
+                0.0055,
+                0.011,
+                0.011,
+                0.2198,
+                0.2308,
+                0.3077,
+                0.3297,
+                0.3352,
+                0.3462,
+                0.3571,
+                0.3681,
+                0.6484,
+                0.6593,
+                1.0
+              ],
+              "tpr": [
+                0.0,
+                0.0333,
+                0.9333,
+                0.9333,
+                0.9667,
+                0.9667,
+                1.0,
+                1.0,
+                1.0,
+                1.0,
+                1.0,
+                1.0,
+                1.0,
+                1.0,
+                1.0,
+                1.0,
+                1.0,
+                1.0
+              ],
+              "auc": 0.9995
+            },
+            {
+              "label": "Moderate",
+              "fpr": [
+                0.0,
+                0.0,
+                0.0,
+                0.0,
+                0.0,
+                0.0065,
+                0.0065,
+                0.0131,
+                0.0131,
+                0.0196,
+                0.0196,
+                0.0261,
+                0.0261,
+                0.0392,
+                0.0392,
+                0.0523,
+                0.0523,
+                0.0719,
+                0.098,
+                0.1046,
+                0.1176,
+                0.1503,
+                0.1503,
+                0.183,
+                0.183,
+                0.2353,
+                0.2484,
+                0.5686,
+                0.5817,
+                1.0
+              ],
+              "tpr": [
+                0.0,
+                0.0169,
+                0.0847,
+                0.1186,
+                0.8305,
+                0.8305,
+                0.8644,
+                0.8644,
+                0.8983,
+                0.8983,
+                0.9153,
+                0.9153,
+                0.9322,
+                0.9322,
+                0.9492,
+                0.9492,
+                0.9661,
+                0.9661,
+                0.9661,
+                0.9661,
+                0.9661,
+                0.9661,
+                0.9831,
+                0.9831,
+                1.0,
+                1.0,
+                1.0,
+                1.0,
+                1.0,
+                1.0
+              ],
+              "auc": 0.9914
+            },
+            {
+              "label": "High",
+              "fpr": [
+                0.0,
+                0.0,
+                0.0,
+                0.0,
+                0.0,
+                0.0,
+                0.0,
+                0.0112,
+                0.0112,
+                0.0225,
+                0.0225,
+                0.0225,
+                0.0337,
+                0.0337,
+                0.2247,
+                0.2472,
+                1.0
+              ],
+              "tpr": [
+                0.0,
+                0.0081,
+                0.5203,
+                0.5366,
+                0.878,
+                0.8943,
+                0.9268,
+                0.9268,
+                0.935,
+                0.935,
+                0.9431,
+                0.9919,
+                0.9919,
+                1.0,
+                1.0,
+                1.0,
+                1.0
+              ],
+              "auc": 0.9984
+            }
+          ]
+        },
+        "feature_importance": null,
+        "test_metrics": {
+          "test_accuracy": 0.9623,
+          "test_precision": 0.9724,
+          "test_recall": 0.9439,
+          "test_f1": 0.9572,
+          "test_roc_auc": 0.9964
+        }
+      },
+      "reduced": {
+        "confusion_matrix": {
+          "labels": [
+            "Low",
+            "Moderate",
+            "High"
+          ],
+          "matrix": [
+            [
+              21,
+              8,
+              1
+            ],
+            [
+              4,
+              50,
+              5
+            ],
+            [
+              0,
+              12,
+              111
+            ]
+          ]
+        },
+        "roc_curves": {
+          "macro_auc": 0.968,
+          "curves": [
+            {
+              "label": "Low",
+              "fpr": [
+                0.0,
+                0.0,
+                0.0,
+                0.022,
+                0.022,
+                0.0275,
+                0.0275,
+                0.0385,
+                0.0495,
+                0.0934,
+                0.0989,
+                0.1044,
+                0.1154,
+                0.1154,
+                0.1429,
+                0.1538,
+                0.1978,
+                0.1978,
+                0.2198,
+                0.2308,
+                0.2527,
+                0.2637,
+                0.2747,
+                0.2967,
+                0.3462,
+                0.3571,
+                0.3956,
+                0.4066,
+                0.4396,
+                0.4505,
+                0.5,
+                0.5165,
+                0.6593,
+                0.6703,
+                0.7308,
+                0.7418,
+                0.7527,
+                0.7637,
+                1.0
+              ],
+              "tpr": [
+                0.0,
+                0.0333,
+                0.7,
+                0.7,
+                0.7333,
+                0.7667,
+                0.8667,
+                0.8667,
+                0.8667,
+                0.8667,
+                0.9,
+                0.9,
+                0.9,
+                0.9333,
+                0.9333,
+                0.9667,
+                0.9667,
+                1.0,
+                1.0,
+                1.0,
+                1.0,
+                1.0,
+                1.0,
+                1.0,
+                1.0,
+                1.0,
+                1.0,
+                1.0,
+                1.0,
+                1.0,
+                1.0,
+                1.0,
+                1.0,
+                1.0,
+                1.0,
+                1.0,
+                1.0,
+                1.0,
+                1.0
+              ],
+              "auc": 0.9771
+            },
+            {
+              "label": "Moderate",
+              "fpr": [
+                0.0,
+                0.0,
+                0.0,
+                0.0131,
+                0.0131,
+                0.0196,
+                0.0196,
+                0.0261,
+                0.0261,
+                0.0327,
+                0.0392,
+                0.0392,
+                0.0458,
+                0.0458,
+                0.0523,
+                0.0523,
+                0.0523,
+                0.0523,
+                0.0784,
+                0.0784,
+                0.085,
+                0.085,
+                0.0915,
+                0.0915,
+                0.098,
+                0.098,
+                0.1111,
+                0.1242,
+                0.1242,
+                0.1307,
+                0.1307,
+                0.1373,
+                0.1373,
+                0.1438,
+                0.1503,
+                0.1765,
+                0.1765,
+                0.183,
+                0.183,
+                0.2157,
+                0.2288,
+                0.2614,
+                0.2745,
+                0.6797,
+                0.6928,
+                0.7124,
+                0.7255,
+                0.7647,
+                0.7778,
+                1.0
+              ],
+              "tpr": [
+                0.0,
+                0.0169,
+                0.339,
+                0.3559,
+                0.3729,
+                0.3729,
+                0.3898,
+                0.3898,
+                0.4237,
+                0.4407,
+                0.4407,
+                0.4915,
+                0.4915,
+                0.5424,
+                0.5424,
+                0.5932,
+                0.6271,
+                0.6441,
+                0.6441,
+                0.678,
+                0.678,
+                0.7288,
+                0.7288,
+                0.7797,
+                0.7966,
+                0.8305,
+                0.8305,
+                0.8305,
+                0.8475,
+                0.8475,
+                0.8983,
+                0.8983,
+                0.9322,
+                0.9322,
+                0.9661,
+                0.9661,
+                0.9831,
+                0.9831,
+                1.0,
+                1.0,
+                1.0,
+                1.0,
+                1.0,
+                1.0,
+                1.0,
+                1.0,
+                1.0,
+                1.0,
+                1.0,
+                1.0
+              ],
+              "auc": 0.9473
+            },
+            {
+              "label": "High",
+              "fpr": [
+                0.0,
+                0.0,
+                0.0,
+                0.0,
+                0.0,
+                0.0,
+                0.0,
+                0.0,
+                0.0,
+                0.0,
+                0.0,
+                0.0,
+                0.0,
+                0.0337,
+                0.0337,
+                0.0562,
+                0.0562,
+                0.0674,
+                0.0674,
+                0.0674,
+                0.0899,
+                0.1348,
+                0.1348,
+                0.1461,
+                0.1685,
+                0.1798,
+                0.1798,
+                0.191,
+                0.2135,
+                0.2247,
+                0.2247,
+                0.2584,
+                0.2584,
+                0.2809,
+                0.2809,
+                0.2809,
+                0.3371,
+                0.3596,
+                0.4607,
+                0.4831,
+                0.5618,
+                0.5843,
+                1.0
+              ],
+              "tpr": [
+                0.0,
+                0.0081,
+                0.2764,
+                0.2927,
+                0.3496,
+                0.3659,
+                0.3821,
+                0.3984,
+                0.7967,
+                0.813,
+                0.8374,
+                0.8537,
+                0.8699,
+                0.8699,
+                0.8862,
+                0.8943,
+                0.9024,
+                0.9024,
+                0.9106,
+                0.9268,
+                0.9268,
+                0.9268,
+                0.9431,
+                0.9431,
+                0.9431,
+                0.9431,
+                0.9512,
+                0.9512,
+                0.9512,
+                0.9512,
+                0.9593,
+                0.9593,
+                0.9675,
+                0.9675,
+                0.9756,
+                0.9919,
+                0.9919,
+                1.0,
+                1.0,
+                1.0,
+                1.0,
+                1.0,
+                1.0
+              ],
+              "auc": 0.9797
+            }
+          ]
+        },
+        "feature_importance": null,
+        "test_metrics": {
+          "test_accuracy": 0.8585,
+          "test_precision": 0.8343,
+          "test_recall": 0.8166,
+          "test_f1": 0.8213,
+          "test_roc_auc": 0.968
+        }
+      }
+    },
+    "decision_tree": {
+      "full": {
+        "confusion_matrix": {
+          "labels": [
+            "Low",
+            "Moderate",
+            "High"
+          ],
+          "matrix": [
+            [
+              28,
+              2,
+              0
+            ],
+            [
+              0,
+              58,
+              1
+            ],
+            [
+              0,
+              0,
+              123
+            ]
+          ]
+        },
+        "roc_curves": {
+          "macro_auc": 0.9902,
+          "curves": [
+            {
+              "label": "Low",
+              "fpr": [
+                0.0,
+                0.0,
+                0.2857,
+                1.0
+              ],
+              "tpr": [
+                0.0,
+                0.9333,
+                1.0,
+                1.0
+              ],
+              "auc": 0.9905
+            },
+            {
+              "label": "Moderate",
+              "fpr": [
+                0.0,
+                0.0,
+                0.0131,
+                1.0
+              ],
+              "tpr": [
+                0.0,
+                0.1017,
+                0.9831,
+                1.0
+              ],
+              "auc": 0.9857
+            },
+            {
+              "label": "High",
+              "fpr": [
+                0.0,
+                0.0112,
+                1.0
+              ],
+              "tpr": [
+                0.0,
+                1.0,
+                1.0
+              ],
+              "auc": 0.9944
+            }
+          ]
+        },
+        "feature_importance": [
+          {
+            "feature": "Mental_Health_Score",
+            "importance": 0.86607
+          },
+          {
+            "feature": "Most_Used_Platform_KakaoTalk",
+            "importance": 0.09438
+          },
+          {
+            "feature": "Relationship_Status_Single",
+            "importance": 0.01941
+          },
+          {
+            "feature": "Most_Used_Platform_Instagram",
+            "importance": 0.01116
+          },
+          {
+            "feature": "Sleep_Hours_Per_Night",
+            "importance": 0.00898
+          },
+          {
+            "feature": "Age",
+            "importance": 0.0
+          },
+          {
+            "feature": "Avg_Daily_Usage_Hours",
+            "importance": 0.0
+          },
+          {
+            "feature": "Conflicts_Over_Social_Media",
+            "importance": 0.0
+          },
+          {
+            "feature": "Gender_Female",
+            "importance": 0.0
+          },
+          {
+            "feature": "Gender_Male",
+            "importance": 0.0
+          },
+          {
+            "feature": "Academic_Level_Graduate",
+            "importance": 0.0
+          },
+          {
+            "feature": "Academic_Level_High School",
+            "importance": 0.0
+          },
+          {
+            "feature": "Academic_Level_Undergraduate",
+            "importance": 0.0
+          },
+          {
+            "feature": "Most_Used_Platform_Facebook",
+            "importance": 0.0
+          },
+          {
+            "feature": "Most_Used_Platform_LINE",
+            "importance": 0.0
+          },
+          {
+            "feature": "Most_Used_Platform_LinkedIn",
+            "importance": 0.0
+          },
+          {
+            "feature": "Most_Used_Platform_Snapchat",
+            "importance": 0.0
+          },
+          {
+            "feature": "Most_Used_Platform_TikTok",
+            "importance": 0.0
+          },
+          {
+            "feature": "Most_Used_Platform_Twitter",
+            "importance": 0.0
+          },
+          {
+            "feature": "Most_Used_Platform_VKontakte",
+            "importance": 0.0
+          },
+          {
+            "feature": "Most_Used_Platform_WeChat",
+            "importance": 0.0
+          },
+          {
+            "feature": "Most_Used_Platform_WhatsApp",
+            "importance": 0.0
+          },
+          {
+            "feature": "Most_Used_Platform_YouTube",
+            "importance": 0.0
+          },
+          {
+            "feature": "Affects_Academic_Performance_No",
+            "importance": 0.0
+          },
+          {
+            "feature": "Affects_Academic_Performance_Yes",
+            "importance": 0.0
+          },
+          {
+            "feature": "Relationship_Status_Complicated",
+            "importance": 0.0
+          },
+          {
+            "feature": "Relationship_Status_In Relationship",
+            "importance": 0.0
+          }
+        ],
+        "test_metrics": {
+          "test_accuracy": 0.9858,
+          "test_precision": 0.9862,
+          "test_recall": 0.9721,
+          "test_f1": 0.9788,
+          "test_roc_auc": 0.9902
+        }
+      },
+      "reduced": {
+        "confusion_matrix": {
+          "labels": [
+            "Low",
+            "Moderate",
+            "High"
+          ],
+          "matrix": [
+            [
+              22,
+              8,
+              0
+            ],
+            [
+              3,
+              41,
+              15
+            ],
+            [
+              2,
+              10,
+              111
+            ]
+          ]
+        },
+        "roc_curves": {
+          "macro_auc": 0.853,
+          "curves": [
+            {
+              "label": "Low",
+              "fpr": [
+                0.0,
+                0.0,
+                0.0055,
+                0.0275,
+                0.0385,
+                0.044,
+                1.0
+              ],
+              "tpr": [
+                0.0,
+                0.7,
+                0.7,
+                0.7333,
+                0.7333,
+                0.8,
+                1.0
+              ],
+              "auc": 0.8923
+            },
+            {
+              "label": "Moderate",
+              "fpr": [
+                0.0,
+                0.085,
+                0.085,
+                0.0915,
+                0.1046,
+                0.1176,
+                0.1176,
+                0.1176,
+                0.1373,
+                1.0
+              ],
+              "tpr": [
+                0.0,
+                0.4746,
+                0.4915,
+                0.5763,
+                0.6271,
+                0.6441,
+                0.661,
+                0.6949,
+                0.7288,
+                1.0
+              ],
+              "auc": 0.7995
+            },
+            {
+              "label": "High",
+              "fpr": [
+                0.0,
+                0.1685,
+                0.1798,
+                0.2247,
+                0.2809,
+                0.3034,
+                1.0
+              ],
+              "tpr": [
+                0.0,
+                0.9024,
+                0.9024,
+                0.9106,
+                0.9187,
+                0.9187,
+                1.0
+              ],
+              "auc": 0.8673
+            }
+          ]
+        },
+        "feature_importance": [
+          {
+            "feature": "Avg_Daily_Usage_Hours",
+            "importance": 0.52594
+          },
+          {
+            "feature": "Sleep_Hours_Per_Night",
+            "importance": 0.2909
+          },
+          {
+            "feature": "Most_Used_Platform_KakaoTalk",
+            "importance": 0.04496
+          },
+          {
+            "feature": "Age",
+            "importance": 0.03558
+          },
+          {
+            "feature": "Most_Used_Platform_Twitter",
+            "importance": 0.0353
+          },
+          {
+            "feature": "Most_Used_Platform_Facebook",
+            "importance": 0.02806
+          },
+          {
+            "feature": "Most_Used_Platform_Instagram",
+            "importance": 0.01256
+          },
+          {
+            "feature": "Most_Used_Platform_TikTok",
+            "importance": 0.01184
+          },
+          {
+            "feature": "Academic_Level_Undergraduate",
+            "importance": 0.00442
+          },
+          {
+            "feature": "Most_Used_Platform_WeChat",
+            "importance": 0.00406
+          },
+          {
+            "feature": "Gender_Male",
+            "importance": 0.00315
+          },
+          {
+            "feature": "Academic_Level_Graduate",
+            "importance": 0.00176
+          },
+          {
+            "feature": "Gender_Female",
+            "importance": 0.00146
+          },
+          {
+            "feature": "Academic_Level_High School",
+            "importance": 0.0
+          },
+          {
+            "feature": "Most_Used_Platform_LINE",
+            "importance": 0.0
+          },
+          {
+            "feature": "Most_Used_Platform_LinkedIn",
+            "importance": 0.0
+          },
+          {
+            "feature": "Most_Used_Platform_Snapchat",
+            "importance": 0.0
+          },
+          {
+            "feature": "Most_Used_Platform_VKontakte",
+            "importance": 0.0
+          },
+          {
+            "feature": "Most_Used_Platform_WhatsApp",
+            "importance": 0.0
+          },
+          {
+            "feature": "Most_Used_Platform_YouTube",
+            "importance": 0.0
+          }
+        ],
+        "test_metrics": {
+          "test_accuracy": 0.8208,
+          "test_precision": 0.7969,
+          "test_recall": 0.7769,
+          "test_f1": 0.7861,
+          "test_roc_auc": 0.853
+        }
+      }
+    },
+    "random_forest": {
+      "full": {
+        "confusion_matrix": {
+          "labels": [
+            "Low",
+            "Moderate",
+            "High"
+          ],
+          "matrix": [
+            [
+              28,
+              2,
+              0
+            ],
+            [
+              0,
+              58,
+              1
+            ],
+            [
+              0,
+              0,
+              123
+            ]
+          ]
+        },
+        "roc_curves": {
+          "macro_auc": 0.9961,
+          "curves": [
+            {
+              "label": "Low",
+              "fpr": [
+                0.0,
+                0.0,
+                0.0,
+                0.0,
+                0.0,
+                0.0,
+                0.0,
+                0.0275,
+                0.0275,
+                0.033,
+                0.0385,
+                0.0549,
+                0.0604,
+                0.0824,
+                0.0879,
+                0.1099,
+                0.1209,
+                0.1484,
+                1.0
+              ],
+              "tpr": [
+                0.0,
+                0.2667,
+                0.4667,
+                0.5667,
+                0.6333,
+                0.7,
+                0.9333,
+                0.9333,
+                0.9667,
+                1.0,
+                1.0,
+                1.0,
+                1.0,
+                1.0,
+                1.0,
+                1.0,
+                1.0,
+                1.0,
+                1.0
+              ],
+              "auc": 0.9981
+            },
+            {
+              "label": "Moderate",
+              "fpr": [
+                0.0,
+                0.0,
+                0.0,
+                0.0,
+                0.0,
+                0.0,
+                0.0,
+                0.0,
+                0.0,
+                0.0,
+                0.0,
+                0.0,
+                0.0,
+                0.0131,
+                0.0131,
+                0.0131,
+                0.0131,
+                0.0131,
+                0.0131,
+                0.0131,
+                0.0327,
+                0.0458,
+                0.0719,
+                0.085,
+                0.1046,
+                0.1307,
+                0.183,
+                0.2026,
+                0.2549,
+                0.3399,
+                1.0
+              ],
+              "tpr": [
+                0.0,
+                0.322,
+                0.4576,
+                0.4915,
+                0.5593,
+                0.5763,
+                0.6102,
+                0.6271,
+                0.678,
+                0.6949,
+                0.7288,
+                0.7458,
+                0.7966,
+                0.7966,
+                0.8136,
+                0.8475,
+                0.8644,
+                0.8983,
+                0.9492,
+                0.9831,
+                0.9831,
+                0.9831,
+                0.9831,
+                0.9831,
+                0.9831,
+                0.9831,
+                0.9831,
+                0.9831,
+                0.9831,
+                1.0,
+                1.0
+              ],
+              "auc": 0.9925
+            },
+            {
+              "label": "High",
+              "fpr": [
+                0.0,
+                0.0,
+                0.0112,
+                0.0112,
+                0.0112,
+                0.0112,
+                0.0112,
+                0.0112,
+                0.0112,
+                0.0112,
+                0.0112,
+                0.0337,
+                0.0562,
+                0.1348,
+                0.1798,
+                1.0
+              ],
+              "tpr": [
+                0.0,
+                0.7561,
+                0.813,
+                0.8537,
+                0.8699,
+                0.8943,
+                0.9106,
+                0.9187,
+                0.9675,
+                0.9919,
+                1.0,
+                1.0,
+                1.0,
+                1.0,
+                1.0,
+                1.0
+              ],
+              "auc": 0.9976
+            }
+          ]
+        },
+        "feature_importance": [
+          {
+            "feature": "Mental_Health_Score",
+            "importance": 0.36133
+          },
+          {
+            "feature": "Affects_Academic_Performance_Yes",
+            "importance": 0.1427
+          },
+          {
+            "feature": "Affects_Academic_Performance_No",
+            "importance": 0.09806
+          },
+          {
+            "feature": "Conflicts_Over_Social_Media",
+            "importance": 0.08747
+          },
+          {
+            "feature": "Avg_Daily_Usage_Hours",
+            "importance": 0.08674
+          },
+          {
+            "feature": "Sleep_Hours_Per_Night",
+            "importance": 0.07891
+          },
+          {
+            "feature": "Most_Used_Platform_KakaoTalk",
+            "importance": 0.03974
+          },
+          {
+            "feature": "Age",
+            "importance": 0.01231
+          },
+          {
+            "feature": "Relationship_Status_In Relationship",
+            "importance": 0.01177
+          },
+          {
+            "feature": "Relationship_Status_Single",
+            "importance": 0.0116
+          },
+          {
+            "feature": "Most_Used_Platform_Facebook",
+            "importance": 0.01091
+          },
+          {
+            "feature": "Most_Used_Platform_Instagram",
+            "importance": 0.00911
+          },
+          {
+            "feature": "Most_Used_Platform_LinkedIn",
+            "importance": 0.00845
+          },
+          {
+            "feature": "Most_Used_Platform_TikTok",
+            "importance": 0.00799
+          },
+          {
+            "feature": "Gender_Female",
+            "importance": 0.00686
+          },
+          {
+            "feature": "Most_Used_Platform_Twitter",
+            "importance": 0.00554
+          },
+          {
+            "feature": "Gender_Male",
+            "importance": 0.0055
+          },
+          {
+            "feature": "Academic_Level_Undergraduate",
+            "importance": 0.00365
+          },
+          {
+            "feature": "Academic_Level_Graduate",
+            "importance": 0.00346
+          },
+          {
+            "feature": "Most_Used_Platform_LINE",
+            "importance": 0.00202
+          },
+          {
+            "feature": "Most_Used_Platform_WhatsApp",
+            "importance": 0.00175
+          },
+          {
+            "feature": "Most_Used_Platform_VKontakte",
+            "importance": 0.00151
+          },
+          {
+            "feature": "Most_Used_Platform_WeChat",
+            "importance": 0.00114
+          },
+          {
+            "feature": "Relationship_Status_Complicated",
+            "importance": 0.00052
+          },
+          {
+            "feature": "Most_Used_Platform_Snapchat",
+            "importance": 0.00044
+          },
+          {
+            "feature": "Academic_Level_High School",
+            "importance": 0.00039
+          },
+          {
+            "feature": "Most_Used_Platform_YouTube",
+            "importance": 0.0001
+          }
+        ],
+        "test_metrics": {
+          "test_accuracy": 0.9858,
+          "test_precision": 0.9862,
+          "test_recall": 0.9721,
+          "test_f1": 0.9788,
+          "test_roc_auc": 0.9961
+        }
+      },
+      "reduced": {
+        "confusion_matrix": {
+          "labels": [
+            "Low",
+            "Moderate",
+            "High"
+          ],
+          "matrix": [
+            [
+              22,
+              8,
+              0
+            ],
+            [
+              4,
+              44,
+              11
+            ],
+            [
+              0,
+              10,
+              113
+            ]
+          ]
+        },
+        "roc_curves": {
+          "macro_auc": 0.9636,
+          "curves": [
+            {
+              "label": "Low",
+              "fpr": [
+                0.0,
+                0.0,
+                0.0,
+                0.0055,
+                0.0055,
+                0.011,
+                0.011,
+                0.0165,
+                0.0275,
+                0.0275,
+                0.0385,
+                0.044,
+                0.044,
+                0.0604,
+                0.0604,
+                0.0659,
+                0.0659,
+                0.1209,
+                0.1319,
+                0.1758,
+                0.1868,
+                0.1923,
+                0.2033,
+                0.2088,
+                0.2198,
+                0.2253,
+                0.2363,
+                0.3077,
+                0.3242,
+                0.3352,
+                0.3462,
+                0.3571,
+                0.3681,
+                0.3846,
+                0.4066,
+                0.4286,
+                0.4451,
+                0.4615,
+                1.0
+              ],
+              "tpr": [
+                0.0,
+                0.0333,
+                0.6333,
+                0.6333,
+                0.6667,
+                0.6667,
+                0.7333,
+                0.7667,
+                0.7667,
+                0.8333,
+                0.8333,
+                0.8667,
+                0.9,
+                0.9,
+                0.9333,
+                0.9333,
+                0.9667,
+                0.9667,
+                1.0,
+                1.0,
+                1.0,
+                1.0,
+                1.0,
+                1.0,
+                1.0,
+                1.0,
+                1.0,
+                1.0,
+                1.0,
+                1.0,
+                1.0,
+                1.0,
+                1.0,
+                1.0,
+                1.0,
+                1.0,
+                1.0,
+                1.0,
+                1.0
+              ],
+              "auc": 0.9855
+            },
+            {
+              "label": "Moderate",
+              "fpr": [
+                0.0,
+                0.0,
+                0.0,
+                0.0065,
+                0.0065,
+                0.0065,
+                0.0131,
+                0.0131,
+                0.0131,
+                0.0131,
+                0.0196,
+                0.0196,
+                0.0261,
+                0.0261,
+                0.0392,
+                0.0458,
+                0.0588,
+                0.0719,
+                0.0719,
+                0.085,
+                0.085,
+                0.0915,
+                0.0915,
+                0.098,
+                0.1111,
+                0.1176,
+                0.1176,
+                0.1176,
+                0.1307,
+                0.1307,
+                0.1373,
+                0.1438,
+                0.1438,
+                0.1634,
+                0.1634,
+                0.2026,
+                0.2157,
+                0.2157,
+                0.2288,
+                0.2288,
+                0.3007,
+                0.3007,
+                0.3268,
+                0.3268,
+                0.3529,
+                0.366,
+                0.4314,
+                0.4444,
+                0.549,
+                0.5621,
+                0.5686,
+                0.5948,
+                0.6863,
+                0.7059,
+                0.719,
+                1.0
+              ],
+              "tpr": [
+                0.0,
+                0.0169,
+                0.1017,
+                0.1017,
+                0.1356,
+                0.1864,
+                0.1864,
+                0.2881,
+                0.322,
+                0.3729,
+                0.3729,
+                0.4407,
+                0.4746,
+                0.5424,
+                0.5424,
+                0.5593,
+                0.5593,
+                0.5763,
+                0.678,
+                0.678,
+                0.6949,
+                0.6949,
+                0.7458,
+                0.7458,
+                0.7458,
+                0.7458,
+                0.7797,
+                0.8136,
+                0.8136,
+                0.8305,
+                0.8475,
+                0.8475,
+                0.8983,
+                0.8983,
+                0.9153,
+                0.9153,
+                0.9153,
+                0.9322,
+                0.9322,
+                0.9492,
+                0.9492,
+                0.9831,
+                0.9831,
+                1.0,
+                1.0,
+                1.0,
+                1.0,
+                1.0,
+                1.0,
+                1.0,
+                1.0,
+                1.0,
+                1.0,
+                1.0,
+                1.0,
+                1.0
+              ],
+              "auc": 0.9321
+            },
+            {
+              "label": "High",
+              "fpr": [
+                0.0,
+                0.0,
+                0.0,
+                0.0,
+                0.0,
+                0.0,
+                0.0,
+                0.0,
+                0.0,
+                0.0,
+                0.0,
+                0.0112,
+                0.0112,
+                0.0337,
+                0.0337,
+                0.0337,
+                0.0337,
+                0.0674,
+                0.0674,
+                0.0899,
+                0.1236,
+                0.1236,
+                0.2022,
+                0.2022,
+                0.2022,
+                0.2135,
+                0.236,
+                0.2472,
+                0.2697,
+                0.3146,
+                0.3146,
+                0.3371,
+                0.382,
+                0.4831,
+                0.4831,
+                0.5169,
+                0.5393,
+                0.573,
+                0.573,
+                0.8202,
+                0.8427,
+                0.8539,
+                0.8876,
+                0.9551,
+                1.0
+              ],
+              "tpr": [
+                0.0,
+                0.3496,
+                0.3659,
+                0.3902,
+                0.4878,
+                0.5203,
+                0.5772,
+                0.5935,
+                0.7398,
+                0.7561,
+                0.7805,
+                0.7805,
+                0.8049,
+                0.8049,
+                0.878,
+                0.8943,
+                0.9024,
+                0.9024,
+                0.9187,
+                0.9187,
+                0.9187,
+                0.935,
+                0.935,
+                0.9431,
+                0.9593,
+                0.9593,
+                0.9675,
+                0.9675,
+                0.9756,
+                0.9756,
+                0.9837,
+                0.9837,
+                0.9837,
+                0.9837,
+                0.9919,
+                0.9919,
+                0.9919,
+                0.9919,
+                1.0,
+                1.0,
+                1.0,
+                1.0,
+                1.0,
+                1.0,
+                1.0
+              ],
+              "auc": 0.9733
+            }
+          ]
+        },
+        "feature_importance": [
+          {
+            "feature": "Sleep_Hours_Per_Night",
+            "importance": 0.34746
+          },
+          {
+            "feature": "Avg_Daily_Usage_Hours",
+            "importance": 0.34303
+          },
+          {
+            "feature": "Age",
+            "importance": 0.04748
+          },
+          {
+            "feature": "Most_Used_Platform_TikTok",
+            "importance": 0.03882
+          },
+          {
+            "feature": "Most_Used_Platform_Facebook",
+            "importance": 0.03527
+          },
+          {
+            "feature": "Most_Used_Platform_Instagram",
+            "importance": 0.03126
+          },
+          {
+            "feature": "Most_Used_Platform_LinkedIn",
+            "importance": 0.02861
+          },
+          {
+            "feature": "Most_Used_Platform_KakaoTalk",
+            "importance": 0.02158
+          },
+          {
+            "feature": "Most_Used_Platform_Twitter",
+            "importance": 0.01636
+          },
+          {
+            "feature": "Academic_Level_Undergraduate",
+            "importance": 0.01479
+          },
+          {
+            "feature": "Gender_Male",
+            "importance": 0.01323
+          },
+          {
+            "feature": "Academic_Level_Graduate",
+            "importance": 0.0123
+          },
+          {
+            "feature": "Gender_Female",
+            "importance": 0.01139
+          },
+          {
+            "feature": "Most_Used_Platform_LINE",
+            "importance": 0.01023
+          },
+          {
+            "feature": "Most_Used_Platform_WhatsApp",
+            "importance": 0.0081
+          },
+          {
+            "feature": "Most_Used_Platform_VKontakte",
+            "importance": 0.00743
+          },
+          {
+            "feature": "Most_Used_Platform_WeChat",
+            "importance": 0.0069
+          },
+          {
+            "feature": "Most_Used_Platform_YouTube",
+            "importance": 0.00206
+          },
+          {
+            "feature": "Most_Used_Platform_Snapchat",
+            "importance": 0.00197
+          },
+          {
+            "feature": "Academic_Level_High School",
+            "importance": 0.00174
+          }
+        ],
+        "test_metrics": {
+          "test_accuracy": 0.8443,
+          "test_precision": 0.8224,
+          "test_recall": 0.7993,
+          "test_f1": 0.8093,
+          "test_roc_auc": 0.9636
+        }
+      }
+    },
+    "xgboost": {
+      "full": {
+        "confusion_matrix": {
+          "labels": [
+            "Low",
+            "Moderate",
+            "High"
+          ],
+          "matrix": [
+            [
+              28,
+              2,
+              0
+            ],
+            [
+              1,
+              57,
+              1
+            ],
+            [
+              0,
+              0,
+              123
+            ]
+          ]
+        },
+        "roc_curves": {
+          "macro_auc": 0.99,
+          "curves": [
+            {
+              "label": "Low",
+              "fpr": [
+                0.0,
+                0.0,
+                0.0,
+                0.0,
+                0.0,
+                0.0,
+                0.0,
+                0.0824,
+                0.1044,
+                0.1044,
+                0.1703,
+                0.1813,
+                0.2143,
+                0.2253,
+                0.2527,
+                0.2527,
+                0.2857,
+                0.2967,
+                0.3571,
+                0.3791,
+                0.3956,
+                0.4066,
+                0.4286,
+                0.4505,
+                0.456,
+                0.467,
+                0.4725,
+                0.4945,
+                0.5165,
+                0.533,
+                0.5549,
+                0.5824,
+                0.5934,
+                0.6154,
+                0.6429,
+                0.6538,
+                0.6758,
+                0.6868,
+                0.7198,
+                0.7363,
+                0.7473,
+                0.7692,
+                0.7802,
+                0.7912,
+                0.8022,
+                0.8132,
+                0.8297,
+                0.8736,
+                0.9066,
+                0.9176,
+                0.9231,
+                0.9615,
+                0.967,
+                0.978,
+                1.0
+              ],
+              "tpr": [
+                0.0,
+                0.0333,
+                0.0667,
+                0.1333,
+                0.5333,
+                0.6,
+                0.9333,
+                0.9333,
+                0.9333,
+                0.9667,
+                0.9667,
+                0.9667,
+                0.9667,
+                0.9667,
+                0.9667,
+                1.0,
+                1.0,
+                1.0,
+                1.0,
+                1.0,
+                1.0,
+                1.0,
+                1.0,
+                1.0,
+                1.0,
+                1.0,
+                1.0,
+                1.0,
+                1.0,
+                1.0,
+                1.0,
+                1.0,
+                1.0,
+                1.0,
+                1.0,
+                1.0,
+                1.0,
+                1.0,
+                1.0,
+                1.0,
+                1.0,
+                1.0,
+                1.0,
+                1.0,
+                1.0,
+                1.0,
+                1.0,
+                1.0,
+                1.0,
+                1.0,
+                1.0,
+                1.0,
+                1.0,
+                1.0,
+                1.0
+              ],
+              "auc": 0.9881
+            },
+            {
+              "label": "Moderate",
+              "fpr": [
+                0.0,
+                0.0,
+                0.0,
+                0.0,
+                0.0,
+                0.0,
+                0.0,
+                0.0,
+                0.0065,
+                0.0065,
+                0.0065,
+                0.0065,
+                0.0131,
+                0.0131,
+                0.0131,
+                0.0131,
+                0.085,
+                0.098,
+                0.2353,
+                0.2484,
+                0.2549,
+                0.281,
+                0.2876,
+                0.3007,
+                0.3268,
+                0.3399,
+                0.3529,
+                0.3595,
+                0.3725,
+                0.3987,
+                0.4314,
+                0.4444,
+                0.451,
+                0.451,
+                0.4641,
+                0.4771,
+                0.5163,
+                0.5294,
+                0.5425,
+                0.5556,
+                0.5621,
+                0.5752,
+                0.5948,
+                0.6209,
+                0.6405,
+                0.6601,
+                0.6667,
+                0.6797,
+                0.6928,
+                0.7059,
+                0.7124,
+                0.7255,
+                0.7386,
+                0.7647,
+                0.7778,
+                0.8039,
+                0.8497,
+                0.8627,
+                0.8824,
+                0.8954,
+                0.9085,
+                0.9216,
+                0.9477,
+                0.9673,
+                0.9739,
+                0.9935,
+                1.0
+              ],
+              "tpr": [
+                0.0,
+                0.0169,
+                0.0508,
+                0.1017,
+                0.1356,
+                0.2203,
+                0.2542,
+                0.2712,
+                0.2712,
+                0.2881,
+                0.322,
+                0.6271,
+                0.6271,
+                0.661,
+                0.6949,
+                0.9831,
+                0.9831,
+                0.9831,
+                0.9831,
+                0.9831,
+                0.9831,
+                0.9831,
+                0.9831,
+                0.9831,
+                0.9831,
+                0.9831,
+                0.9831,
+                0.9831,
+                0.9831,
+                0.9831,
+                0.9831,
+                0.9831,
+                0.9831,
+                1.0,
+                1.0,
+                1.0,
+                1.0,
+                1.0,
+                1.0,
+                1.0,
+                1.0,
+                1.0,
+                1.0,
+                1.0,
+                1.0,
+                1.0,
+                1.0,
+                1.0,
+                1.0,
+                1.0,
+                1.0,
+                1.0,
+                1.0,
+                1.0,
+                1.0,
+                1.0,
+                1.0,
+                1.0,
+                1.0,
+                1.0,
+                1.0,
+                1.0,
+                1.0,
+                1.0,
+                1.0,
+                1.0,
+                1.0
+              ],
+              "auc": 0.9854
+            },
+            {
+              "label": "High",
+              "fpr": [
+                0.0,
+                0.0,
+                0.0,
+                0.0,
+                0.0,
+                0.0,
+                0.0,
+                0.0,
+                0.0,
+                0.0,
+                0.0,
+                0.0,
+                0.0,
+                0.0,
+                0.0,
+                0.0,
+                0.0,
+                0.0,
+                0.0,
+                0.0,
+                0.0,
+                0.0,
+                0.0,
+                0.0,
+                0.0,
+                0.0,
+                0.0,
+                0.0,
+                0.0,
+                0.0112,
+                0.0112,
+                0.0112,
+                0.0112,
+                0.0112,
+                0.0112,
+                0.0112,
+                0.0112,
+                0.0112,
+                0.0112,
+                0.0112,
+                0.3483,
+                0.3708,
+                0.5393,
+                0.5618,
+                0.573,
+                0.5955,
+                0.6517,
+                0.6742,
+                0.8202,
+                0.8427,
+                0.8539,
+                0.8764,
+                0.9663,
+                0.9888,
+                1.0
+              ],
+              "tpr": [
+                0.0,
+                0.0081,
+                0.0407,
+                0.0488,
+                0.0732,
+                0.1057,
+                0.1138,
+                0.1626,
+                0.1789,
+                0.2358,
+                0.2683,
+                0.3089,
+                0.3252,
+                0.3415,
+                0.374,
+                0.3902,
+                0.4065,
+                0.4309,
+                0.4472,
+                0.4634,
+                0.4959,
+                0.5285,
+                0.561,
+                0.5854,
+                0.6016,
+                0.6423,
+                0.6585,
+                0.6829,
+                0.6992,
+                0.6992,
+                0.7398,
+                0.7886,
+                0.8211,
+                0.8293,
+                0.878,
+                0.8862,
+                0.9024,
+                0.9756,
+                0.9919,
+                1.0,
+                1.0,
+                1.0,
+                1.0,
+                1.0,
+                1.0,
+                1.0,
+                1.0,
+                1.0,
+                1.0,
+                1.0,
+                1.0,
+                1.0,
+                1.0,
+                1.0,
+                1.0
+              ],
+              "auc": 0.9966
+            }
+          ]
+        },
+        "feature_importance": [
+          {
+            "feature": "Mental_Health_Score",
+            "importance": 0.58316
+          },
+          {
+            "feature": "Most_Used_Platform_KakaoTalk",
+            "importance": 0.2174
+          },
+          {
+            "feature": "Conflicts_Over_Social_Media",
+            "importance": 0.07044
+          },
+          {
+            "feature": "Relationship_Status_In Relationship",
+            "importance": 0.0235
+          },
+          {
+            "feature": "Relationship_Status_Single",
+            "importance": 0.02114
+          },
+          {
+            "feature": "Avg_Daily_Usage_Hours",
+            "importance": 0.02024
+          },
+          {
+            "feature": "Gender_Female",
+            "importance": 0.01841
+          },
+          {
+            "feature": "Age",
+            "importance": 0.0175
+          },
+          {
+            "feature": "Most_Used_Platform_Instagram",
+            "importance": 0.01627
+          },
+          {
+            "feature": "Most_Used_Platform_Facebook",
+            "importance": 0.00775
+          },
+          {
+            "feature": "Sleep_Hours_Per_Night",
+            "importance": 0.00294
+          },
+          {
+            "feature": "Academic_Level_Undergraduate",
+            "importance": 0.00068
+          },
+          {
+            "feature": "Academic_Level_Graduate",
+            "importance": 0.00058
+          },
+          {
+            "feature": "Gender_Male",
+            "importance": 0.0
+          },
+          {
+            "feature": "Academic_Level_High School",
+            "importance": 0.0
+          },
+          {
+            "feature": "Most_Used_Platform_LINE",
+            "importance": 0.0
+          },
+          {
+            "feature": "Most_Used_Platform_LinkedIn",
+            "importance": 0.0
+          },
+          {
+            "feature": "Most_Used_Platform_Snapchat",
+            "importance": 0.0
+          },
+          {
+            "feature": "Most_Used_Platform_TikTok",
+            "importance": 0.0
+          },
+          {
+            "feature": "Most_Used_Platform_Twitter",
+            "importance": 0.0
+          },
+          {
+            "feature": "Most_Used_Platform_VKontakte",
+            "importance": 0.0
+          },
+          {
+            "feature": "Most_Used_Platform_WeChat",
+            "importance": 0.0
+          },
+          {
+            "feature": "Most_Used_Platform_WhatsApp",
+            "importance": 0.0
+          },
+          {
+            "feature": "Most_Used_Platform_YouTube",
+            "importance": 0.0
+          },
+          {
+            "feature": "Affects_Academic_Performance_No",
+            "importance": 0.0
+          },
+          {
+            "feature": "Affects_Academic_Performance_Yes",
+            "importance": 0.0
+          },
+          {
+            "feature": "Relationship_Status_Complicated",
+            "importance": 0.0
+          }
+        ],
+        "test_metrics": {
+          "test_accuracy": 0.9811,
+          "test_precision": 0.9745,
+          "test_recall": 0.9665,
+          "test_f1": 0.9704,
+          "test_roc_auc": 0.99
+        }
+      },
+      "reduced": {
+        "confusion_matrix": {
+          "labels": [
+            "Low",
+            "Moderate",
+            "High"
+          ],
+          "matrix": [
+            [
+              20,
+              10,
+              0
+            ],
+            [
+              4,
+              46,
+              9
+            ],
+            [
+              0,
+              8,
+              115
+            ]
+          ]
+        },
+        "roc_curves": {
+          "macro_auc": 0.966,
+          "curves": [
+            {
+              "label": "Low",
+              "fpr": [
+                0.0,
+                0.0,
+                0.0,
+                0.0,
+                0.0,
+                0.0055,
+                0.0055,
+                0.0165,
+                0.0165,
+                0.022,
+                0.0275,
+                0.0275,
+                0.0385,
+                0.0385,
+                0.044,
+                0.0495,
+                0.0604,
+                0.0714,
+                0.0714,
+                0.1429,
+                0.1538,
+                0.1538,
+                0.1593,
+                0.1923,
+                0.1978,
+                0.1978,
+                0.2143,
+                0.2253,
+                0.2637,
+                0.2747,
+                0.3571,
+                0.3681,
+                0.3736,
+                0.3956,
+                0.4011,
+                0.4121,
+                0.4176,
+                0.4341,
+                0.478,
+                0.4945,
+                0.5055,
+                0.533,
+                0.5604,
+                0.5714,
+                0.5769,
+                0.5934,
+                0.6099,
+                0.6209,
+                0.6374,
+                0.6484,
+                0.7088,
+                0.7308,
+                0.7527,
+                0.7692,
+                0.8077,
+                0.8242,
+                0.8516,
+                0.9176,
+                0.9286,
+                0.9396,
+                0.967,
+                0.9835,
+                0.9945,
+                1.0
+              ],
+              "tpr": [
+                0.0,
+                0.0333,
+                0.3333,
+                0.4,
+                0.5,
+                0.5,
+                0.6333,
+                0.6333,
+                0.6667,
+                0.7333,
+                0.7333,
+                0.8,
+                0.8,
+                0.8333,
+                0.8333,
+                0.8667,
+                0.9,
+                0.9,
+                0.9333,
+                0.9333,
+                0.9333,
+                0.9667,
+                0.9667,
+                0.9667,
+                0.9667,
+                1.0,
+                1.0,
+                1.0,
+                1.0,
+                1.0,
+                1.0,
+                1.0,
+                1.0,
+                1.0,
+                1.0,
+                1.0,
+                1.0,
+                1.0,
+                1.0,
+                1.0,
+                1.0,
+                1.0,
+                1.0,
+                1.0,
+                1.0,
+                1.0,
+                1.0,
+                1.0,
+                1.0,
+                1.0,
+                1.0,
+                1.0,
+                1.0,
+                1.0,
+                1.0,
+                1.0,
+                1.0,
+                1.0,
+                1.0,
+                1.0,
+                1.0,
+                1.0,
+                1.0,
+                1.0
+              ],
+              "auc": 0.9768
+            },
+            {
+              "label": "Moderate",
+              "fpr": [
+                0.0,
+                0.0,
+                0.0,
+                0.0,
+                0.0065,
+                0.0065,
+                0.0131,
+                0.0131,
+                0.0131,
+                0.0196,
+                0.0196,
+                0.0261,
+                0.0327,
+                0.0327,
+                0.0392,
+                0.0392,
+                0.0523,
+                0.0588,
+                0.0588,
+                0.0654,
+                0.0654,
+                0.0719,
+                0.0719,
+                0.0719,
+                0.0784,
+                0.0784,
+                0.0915,
+                0.1176,
+                0.1307,
+                0.1373,
+                0.1373,
+                0.1503,
+                0.1503,
+                0.1569,
+                0.1569,
+                0.1634,
+                0.1634,
+                0.1765,
+                0.1895,
+                0.1895,
+                0.1895,
+                0.2157,
+                0.2288,
+                0.3595,
+                0.3725,
+                0.3791,
+                0.3922,
+                0.4052,
+                0.4183,
+                0.4444,
+                0.4641,
+                0.5294,
+                0.5556,
+                0.5752,
+                0.5882,
+                0.6013,
+                0.6405,
+                0.6732,
+                0.6797,
+                0.6928,
+                0.6993,
+                0.7451,
+                0.7516,
+                0.7712,
+                0.8431,
+                0.8562,
+                0.9346,
+                0.9412,
+                0.9608,
+                0.9804,
+                0.9935,
+                1.0
+              ],
+              "tpr": [
+                0.0,
+                0.0169,
+                0.1864,
+                0.2203,
+                0.2203,
+                0.322,
+                0.322,
+                0.339,
+                0.3729,
+                0.3729,
+                0.3898,
+                0.4237,
+                0.4407,
+                0.4915,
+                0.4915,
+                0.5593,
+                0.5593,
+                0.5593,
+                0.5932,
+                0.5932,
+                0.6102,
+                0.6102,
+                0.6441,
+                0.6949,
+                0.7119,
+                0.7458,
+                0.7458,
+                0.7797,
+                0.7797,
+                0.7797,
+                0.7966,
+                0.7966,
+                0.8814,
+                0.8814,
+                0.8983,
+                0.8983,
+                0.9322,
+                0.9322,
+                0.9322,
+                0.9661,
+                1.0,
+                1.0,
+                1.0,
+                1.0,
+                1.0,
+                1.0,
+                1.0,
+                1.0,
+                1.0,
+                1.0,
+                1.0,
+                1.0,
+                1.0,
+                1.0,
+                1.0,
+                1.0,
+                1.0,
+                1.0,
+                1.0,
+                1.0,
+                1.0,
+                1.0,
+                1.0,
+                1.0,
+                1.0,
+                1.0,
+                1.0,
+                1.0,
+                1.0,
+                1.0,
+                1.0,
+                1.0
+              ],
+              "auc": 0.94
+            },
+            {
+              "label": "High",
+              "fpr": [
+                0.0,
+                0.0,
+                0.0,
+                0.0,
+                0.0,
+                0.0,
+                0.0,
+                0.0,
+                0.0,
+                0.0,
+                0.0,
+                0.0,
+                0.0,
+                0.0,
+                0.0,
+                0.0,
+                0.0,
+                0.0,
+                0.0,
+                0.0,
+                0.0,
+                0.0,
+                0.0,
+                0.0,
+                0.0,
+                0.0,
+                0.0,
+                0.0,
+                0.0,
+                0.0112,
+                0.0337,
+                0.0337,
+                0.0899,
+                0.0899,
+                0.1011,
+                0.1011,
+                0.1348,
+                0.1573,
+                0.1685,
+                0.1685,
+                0.1798,
+                0.2022,
+                0.2135,
+                0.2135,
+                0.2135,
+                0.2472,
+                0.2584,
+                0.2809,
+                0.2921,
+                0.3146,
+                0.3258,
+                0.3483,
+                0.3483,
+                0.5506,
+                0.573,
+                0.6067,
+                0.8652,
+                0.8876,
+                1.0
+              ],
+              "tpr": [
+                0.0,
+                0.0081,
+                0.0244,
+                0.0488,
+                0.0732,
+                0.0813,
+                0.1789,
+                0.1951,
+                0.2846,
+                0.3089,
+                0.3171,
+                0.374,
+                0.3821,
+                0.3984,
+                0.439,
+                0.4878,
+                0.5041,
+                0.5203,
+                0.5447,
+                0.561,
+                0.5691,
+                0.5854,
+                0.6504,
+                0.6748,
+                0.7236,
+                0.7398,
+                0.748,
+                0.7805,
+                0.8862,
+                0.8862,
+                0.8862,
+                0.9024,
+                0.9024,
+                0.9187,
+                0.9187,
+                0.935,
+                0.935,
+                0.935,
+                0.935,
+                0.9431,
+                0.9431,
+                0.9512,
+                0.9512,
+                0.9675,
+                0.9756,
+                0.9756,
+                0.9837,
+                0.9919,
+                0.9919,
+                0.9919,
+                0.9919,
+                0.9919,
+                1.0,
+                1.0,
+                1.0,
+                1.0,
+                1.0,
+                1.0,
+                1.0
+              ],
+              "auc": 0.9811
+            }
+          ]
+        },
+        "feature_importance": [
+          {
+            "feature": "Avg_Daily_Usage_Hours",
+            "importance": 0.15486
+          },
+          {
+            "feature": "Sleep_Hours_Per_Night",
+            "importance": 0.12664
+          },
+          {
+            "feature": "Most_Used_Platform_Instagram",
+            "importance": 0.11976
+          },
+          {
+            "feature": "Most_Used_Platform_Twitter",
+            "importance": 0.0967
+          },
+          {
+            "feature": "Most_Used_Platform_Facebook",
+            "importance": 0.09224
+          },
+          {
+            "feature": "Most_Used_Platform_TikTok",
+            "importance": 0.08885
+          },
+          {
+            "feature": "Most_Used_Platform_KakaoTalk",
+            "importance": 0.08663
+          },
+          {
+            "feature": "Academic_Level_Graduate",
+            "importance": 0.05056
+          },
+          {
+            "feature": "Gender_Female",
+            "importance": 0.04084
+          },
+          {
+            "feature": "Most_Used_Platform_LINE",
+            "importance": 0.03971
+          },
+          {
+            "feature": "Most_Used_Platform_WeChat",
+            "importance": 0.03275
+          },
+          {
+            "feature": "Age",
+            "importance": 0.02713
+          },
+          {
+            "feature": "Most_Used_Platform_LinkedIn",
+            "importance": 0.02287
+          },
+          {
+            "feature": "Most_Used_Platform_VKontakte",
+            "importance": 0.02045
+          },
+          {
+            "feature": "Gender_Male",
+            "importance": 0.0
+          },
+          {
+            "feature": "Academic_Level_High School",
+            "importance": 0.0
+          },
+          {
+            "feature": "Academic_Level_Undergraduate",
+            "importance": 0.0
+          },
+          {
+            "feature": "Most_Used_Platform_Snapchat",
+            "importance": 0.0
+          },
+          {
+            "feature": "Most_Used_Platform_WhatsApp",
+            "importance": 0.0
+          },
+          {
+            "feature": "Most_Used_Platform_YouTube",
+            "importance": 0.0
+          }
+        ],
+        "test_metrics": {
+          "test_accuracy": 0.8538,
+          "test_precision": 0.8265,
+          "test_recall": 0.7938,
+          "test_f1": 0.8066,
+          "test_roc_auc": 0.966
+        }
+      }
+    },
+    "svm": {
+      "full": {
+        "confusion_matrix": {
+          "labels": [
+            "Low",
+            "Moderate",
+            "High"
+          ],
+          "matrix": [
+            [
+              28,
+              2,
+              0
+            ],
+            [
+              0,
+              58,
+              1
+            ],
+            [
+              0,
+              0,
+              123
+            ]
+          ]
+        },
+        "roc_curves": {
+          "macro_auc": 0.9929,
+          "curves": [
+            {
+              "label": "Low",
+              "fpr": [
+                0.0,
+                0.0,
+                0.0,
+                0.0055,
+                0.0055,
+                0.2473,
+                0.2582,
+                0.2912,
+                0.2912,
+                0.4505,
+                0.4615,
+                0.489,
+                0.5,
+                0.5385,
+                0.5495,
+                0.6978,
+                0.7088,
+                0.9835,
+                0.9945,
+                1.0
+              ],
+              "tpr": [
+                0.0,
+                0.0333,
+                0.9333,
+                0.9333,
+                0.9667,
+                0.9667,
+                0.9667,
+                0.9667,
+                1.0,
+                1.0,
+                1.0,
+                1.0,
+                1.0,
+                1.0,
+                1.0,
+                1.0,
+                1.0,
+                1.0,
+                1.0,
+                1.0
+              ],
+              "auc": 0.9901
+            },
+            {
+              "label": "Moderate",
+              "fpr": [
+                0.0,
+                0.0,
+                0.0,
+                0.0065,
+                0.0065,
+                0.0065,
+                0.0065,
+                0.0131,
+                0.0131,
+                0.2876,
+                0.3007,
+                0.3072,
+                0.3203,
+                0.3203,
+                0.3399,
+                0.3529,
+                0.3856,
+                0.3987,
+                0.9804,
+                0.9935,
+                1.0
+              ],
+              "tpr": [
+                0.0,
+                0.0169,
+                0.2881,
+                0.2881,
+                0.4576,
+                0.4915,
+                0.9661,
+                0.9661,
+                0.9831,
+                0.9831,
+                0.9831,
+                0.9831,
+                0.9831,
+                1.0,
+                1.0,
+                1.0,
+                1.0,
+                1.0,
+                1.0,
+                1.0,
+                1.0
+              ],
+              "auc": 0.9899
+            },
+            {
+              "label": "High",
+              "fpr": [
+                0.0,
+                0.0,
+                0.0,
+                0.0,
+                0.0,
+                0.0,
+                0.0,
+                0.0,
+                0.0,
+                0.0,
+                0.0,
+                0.0,
+                0.0112,
+                0.0112,
+                0.1011,
+                0.1236,
+                1.0
+              ],
+              "tpr": [
+                0.0,
+                0.0081,
+                0.0244,
+                0.7317,
+                0.748,
+                0.7561,
+                0.7724,
+                0.7967,
+                0.813,
+                0.8455,
+                0.8618,
+                0.878,
+                0.878,
+                1.0,
+                1.0,
+                1.0,
+                1.0
+              ],
+              "auc": 0.9986
+            }
+          ]
+        },
+        "feature_importance": null,
+        "test_metrics": {
+          "test_accuracy": 0.9858,
+          "test_precision": 0.9862,
+          "test_recall": 0.9721,
+          "test_f1": 0.9788,
+          "test_roc_auc": 0.9929
+        }
+      },
+      "reduced": {
+        "confusion_matrix": {
+          "labels": [
+            "Low",
+            "Moderate",
+            "High"
+          ],
+          "matrix": [
+            [
+              24,
+              5,
+              1
+            ],
+            [
+              3,
+              43,
+              13
+            ],
+            [
+              0,
+              7,
+              116
+            ]
+          ]
+        },
+        "roc_curves": {
+          "macro_auc": 0.9742,
+          "curves": [
+            {
+              "label": "Low",
+              "fpr": [
+                0.0,
+                0.0,
+                0.0,
+                0.011,
+                0.011,
+                0.0165,
+                0.0165,
+                0.0275,
+                0.0275,
+                0.0385,
+                0.0385,
+                0.0604,
+                0.0659,
+                0.0714,
+                0.0769,
+                0.1044,
+                0.1154,
+                0.1923,
+                0.2033,
+                0.2582,
+                0.2692,
+                0.2857,
+                0.2967,
+                0.3022,
+                0.3187,
+                0.3242,
+                0.3352,
+                0.3681,
+                0.3791,
+                0.4341,
+                0.4451,
+                0.4615,
+                0.4725,
+                0.5165,
+                0.5275,
+                0.5824,
+                0.6044,
+                0.6264,
+                0.6484,
+                1.0
+              ],
+              "tpr": [
+                0.0,
+                0.0333,
+                0.7,
+                0.7,
+                0.8,
+                0.8,
+                0.8333,
+                0.8333,
+                0.8667,
+                0.8667,
+                0.9,
+                0.9,
+                0.9333,
+                0.9333,
+                0.9667,
+                0.9667,
+                1.0,
+                1.0,
+                1.0,
+                1.0,
+                1.0,
+                1.0,
+                1.0,
+                1.0,
+                1.0,
+                1.0,
+                1.0,
+                1.0,
+                1.0,
+                1.0,
+                1.0,
+                1.0,
+                1.0,
+                1.0,
+                1.0,
+                1.0,
+                1.0,
+                1.0,
+                1.0,
+                1.0
+              ],
+              "auc": 0.9879
+            },
+            {
+              "label": "Moderate",
+              "fpr": [
+                0.0,
+                0.0,
+                0.0,
+                0.0,
+                0.0,
+                0.0065,
+                0.0065,
+                0.0065,
+                0.0065,
+                0.0131,
+                0.0131,
+                0.0196,
+                0.0196,
+                0.0327,
+                0.0392,
+                0.0392,
+                0.0458,
+                0.0458,
+                0.0523,
+                0.0523,
+                0.0588,
+                0.0588,
+                0.0654,
+                0.0654,
+                0.0784,
+                0.0784,
+                0.0784,
+                0.085,
+                0.085,
+                0.098,
+                0.098,
+                0.1111,
+                0.1111,
+                0.1242,
+                0.1242,
+                0.1569,
+                0.1569,
+                0.1699,
+                0.1765,
+                0.2026,
+                0.2026,
+                0.2157,
+                0.2288,
+                0.2288,
+                0.268,
+                0.281,
+                0.3529,
+                0.366,
+                0.3725,
+                0.3856,
+                0.7908,
+                0.8039,
+                1.0
+              ],
+              "tpr": [
+                0.0,
+                0.0169,
+                0.2203,
+                0.2542,
+                0.2881,
+                0.2881,
+                0.3051,
+                0.339,
+                0.3559,
+                0.3729,
+                0.4407,
+                0.4576,
+                0.5254,
+                0.5424,
+                0.5424,
+                0.5932,
+                0.5932,
+                0.6271,
+                0.6271,
+                0.661,
+                0.661,
+                0.6949,
+                0.6949,
+                0.7119,
+                0.7119,
+                0.7458,
+                0.7627,
+                0.7966,
+                0.8475,
+                0.8475,
+                0.8814,
+                0.8814,
+                0.9153,
+                0.9153,
+                0.9322,
+                0.9322,
+                0.9492,
+                0.9492,
+                0.9492,
+                0.9492,
+                0.9831,
+                0.9831,
+                0.9831,
+                1.0,
+                1.0,
+                1.0,
+                1.0,
+                1.0,
+                1.0,
+                1.0,
+                1.0,
+                1.0,
+                1.0
+              ],
+              "auc": 0.9544
+            },
+            {
+              "label": "High",
+              "fpr": [
+                0.0,
+                0.0,
+                0.0,
+                0.0,
+                0.0,
+                0.0,
+                0.0,
+                0.0,
+                0.0,
+                0.0,
+                0.0,
+                0.0112,
+                0.0112,
+                0.0112,
+                0.0337,
+                0.0337,
+                0.0337,
+                0.0449,
+                0.0449,
+                0.0449,
+                0.0562,
+                0.0562,
+                0.0674,
+                0.0674,
+                0.0787,
+                0.0787,
+                0.0899,
+                0.1124,
+                0.1236,
+                0.1461,
+                0.1573,
+                0.1573,
+                0.1798,
+                0.1798,
+                0.191,
+                0.191,
+                0.2135,
+                0.2135,
+                0.236,
+                0.236,
+                0.2472,
+                0.2697,
+                0.3034,
+                0.3258,
+                0.3708,
+                0.3708,
+                0.382,
+                0.4045,
+                0.4382,
+                0.4607,
+                0.5506,
+                0.573,
+                1.0
+              ],
+              "tpr": [
+                0.0,
+                0.0081,
+                0.3902,
+                0.4065,
+                0.6179,
+                0.6341,
+                0.6667,
+                0.6829,
+                0.7724,
+                0.7886,
+                0.8049,
+                0.8049,
+                0.8211,
+                0.8293,
+                0.8293,
+                0.8455,
+                0.8537,
+                0.8537,
+                0.8862,
+                0.8943,
+                0.8943,
+                0.9106,
+                0.9106,
+                0.9187,
+                0.9187,
+                0.935,
+                0.935,
+                0.9431,
+                0.9431,
+                0.9431,
+                0.9431,
+                0.9512,
+                0.9512,
+                0.9593,
+                0.9593,
+                0.9675,
+                0.9675,
+                0.9756,
+                0.9756,
+                0.9837,
+                0.9837,
+                0.9919,
+                0.9919,
+                0.9919,
+                0.9919,
+                1.0,
+                1.0,
+                1.0,
+                1.0,
+                1.0,
+                1.0,
+                1.0,
+                1.0
+              ],
+              "auc": 0.9805
+            }
+          ]
+        },
+        "feature_importance": null,
+        "test_metrics": {
+          "test_accuracy": 0.8632,
+          "test_precision": 0.8543,
+          "test_recall": 0.824,
+          "test_f1": 0.8378,
+          "test_roc_auc": 0.9742
+        }
+      }
+    }
+  }
+}

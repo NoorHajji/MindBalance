@@ -23,7 +23,7 @@ export const mockModels: ModelsResponse = {
     featureSets.map((feature_set) => ({
       model,
       feature_set,
-      available: model !== "decision_tree",
+      available: true,
       dataset_id: "students_social_media_addiction",
     }))
   ),

@@ -1,9 +1,15 @@
 """Dataset management, validation, upload handling, and EDA statistics."""
 
 from pathlib import Path
+import re
+from tempfile import NamedTemporaryFile
+from uuid import uuid4
 import numpy as np
 import pandas as pd
 from werkzeug.utils import secure_filename
+from werkzeug.exceptions import RequestEntityTooLarge
+
+from backend.config import MAX_DATASET_UPLOAD_BYTES
 
 from backend.preprocessing import (
     CLASS_NAMES,
@@ -30,6 +36,10 @@ def _is_allowed_csv(filename: str) -> bool:
     return Path(filename).suffix.lower() in ALLOWED_EXTENSIONS
 
 
+def _upload_display_name(dataset_id: str) -> str:
+    return re.sub(r"^[a-f0-9]{32}--", "", dataset_id)
+
+
 def list_datasets() -> list[dict]:
     """Return metadata for the default dataset and all uploaded CSV datasets."""
     datasets = []
@@ -50,7 +60,7 @@ def list_datasets() -> list[dict]:
             df_up = pd.read_csv(csv_path)
             datasets.append({
                 "id": csv_path.name,
-                "name": csv_path.name,
+                "name": _upload_display_name(csv_path.name),
                 "source": "uploaded",
                 "rows": int(len(df_up)),
                 "columns": int(df_up.shape[1]),
@@ -68,11 +78,13 @@ def resolve_dataset_path(dataset_id: str | None = None) -> tuple[str, Path]:
             raise FileNotFoundError(f"Default dataset not found at {RAW_DATASET_PATH}")
         return DEFAULT_DATASET_ID, RAW_DATASET_PATH
 
-    safe_name = secure_filename(dataset_id)
-    candidate = _ensure_uploads_dir() / safe_name
-    if not candidate.exists():
+    filename = secure_filename(dataset_id)
+    directory = _ensure_uploads_dir().resolve()
+    candidate = directory / filename
+    if (filename != dataset_id or not _is_allowed_csv(filename)
+            or not candidate.is_file() or candidate.resolve().parent != directory):
         raise FileNotFoundError(f"Dataset '{dataset_id}' not found.")
-    return safe_name, candidate
+    return filename, candidate
 
 
 def load_dataset(dataset_id: str | None = None) -> tuple[str, pd.DataFrame]:
@@ -178,7 +190,7 @@ def get_dataset_statistics(dataset_id: str | None = None) -> dict:
     }
 
 
-def save_uploaded_dataset(file_storage) -> dict:
+def save_uploaded_dataset(file_storage, max_bytes=MAX_DATASET_UPLOAD_BYTES) -> dict:
     """Validate an uploaded CSV file, save it to data/uploads/, and return its summary."""
     if file_storage is None or not getattr(file_storage, "filename", ""):
         raise ValueError("No CSV file was provided.")
@@ -187,13 +199,27 @@ def save_uploaded_dataset(file_storage) -> dict:
     if not filename or not _is_allowed_csv(filename):
         raise ValueError("Only .csv files are supported.")
 
-    _ensure_uploads_dir()
-    save_path = UPLOADS_DIR / filename
-    file_storage.save(save_path)
-
+    directory = _ensure_uploads_dir()
+    filename = f"{Path(filename).stem[:180]}{Path(filename).suffix}"
+    dataset_id = f"{uuid4().hex}--{filename}"
+    save_path = directory / dataset_id
+    temp_path = None
     try:
-        df = pd.read_csv(save_path)
+        with NamedTemporaryFile(dir=directory, suffix=".part", delete=False) as staged:
+            temp_path = Path(staged.name)
+            remaining = max_bytes
+            while chunk := file_storage.stream.read(64 * 1024):
+                remaining -= len(chunk)
+                if remaining < 0:
+                    raise RequestEntityTooLarge()
+                staged.write(chunk)
+        try:
+            df = pd.read_csv(temp_path)
+        except (pd.errors.ParserError, UnicodeDecodeError) as exc:
+            raise ValueError("Could not parse the uploaded CSV.") from exc
         df.columns = [col.strip() for col in df.columns]
+        if not isinstance(df.index, pd.RangeIndex):
+            raise ValueError("CSV rows contain more values than the header.")
         if df.empty:
             raise ValueError("Uploaded CSV file is empty.")
 
@@ -205,20 +231,26 @@ def save_uploaded_dataset(file_storage) -> dict:
             raise ValueError(f"Missing required columns: {missing_cols}")
 
         # Validate feature values without fitting
-        validate_features(df, feature_set="reduced")
-    except Exception:
-        if save_path.exists():
-            save_path.unlink()
-        raise
+        validated = validate_features(df, feature_set="reduced")
+        invalid = [
+            column for column in validated
+            if (df[column].notna() & validated[column].isna()).any()
+        ]
+        if invalid:
+            raise ValueError(f"Invalid values in required columns: {invalid}")
+        temp_path.replace(save_path)
+    finally:
+        if temp_path is not None:
+            temp_path.unlink(missing_ok=True)
 
     return {
         "message": "Dataset uploaded and validated successfully.",
         "dataset": {
-            "id": filename,
+            "id": dataset_id,
             "name": filename,
             "source": "uploaded",
             "rows": int(len(df)),
             "columns": int(df.shape[1]),
         },
-        "info": get_dataset_info(filename),
+        "info": get_dataset_info(dataset_id),
     }

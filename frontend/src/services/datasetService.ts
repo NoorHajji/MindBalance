@@ -1,5 +1,5 @@
 import { apiRequest, ApiError, isMockApi } from "./api";
-import type { Dataset, DatasetResponse, DatasetStatistics, DatasetUploadResponse, NumericSummary } from "../types/api";
+import type { Dataset, DatasetResponse, DatasetStatistics, NumericSummary } from "../types/api";
 
 export const originalDatasetId = isMockApi ? "students_social_media_addiction" : "default";
 export const isOriginalDataset = (id?: string) =>
@@ -64,13 +64,4 @@ export async function getDatasetStatistics(datasetId?: string): Promise<DatasetS
     target_distribution: knownClasses.length ? Object.fromEntries(knownClasses.map(({ label, count }) =>
       [String(classIds.indexOf(label)), count])) : null,
   };
-}
-
-export async function uploadDataset(file: File): Promise<DatasetUploadResponse> {
-  const body = new FormData();
-  body.append("file", file);
-  const options = { method: "POST", body };
-  if (isMockApi) return apiRequest<DatasetUploadResponse>("/dataset/upload", options);
-  const { info, warnings } = await apiRequest<{ info: DatasetInfo; warnings?: string[] }>("/dataset/upload", options);
-  return { dataset: normalizeDataset(info), warnings: warnings ?? [] };
 }
