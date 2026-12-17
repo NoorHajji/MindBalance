@@ -31,6 +31,8 @@ def test_models_inventory_endpoint(client):
 
     model_ids = {m['id'] for m in data['models']}
     assert model_ids == {'naive_bayes', 'random_forest', 'svm', 'xgboost', 'decision_tree'}
+    assert data['total_loaded'] == 10
+    assert all(variant['available'] for model in data['models'] for variant in model['variants'].values())
 
 
 def test_registry_prefers_first_directory_and_ignores_baselines(tmp_path, monkeypatch):

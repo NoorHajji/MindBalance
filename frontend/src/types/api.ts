@@ -88,7 +88,7 @@ export interface PredictionResponse {
 
 export interface Dataset {
   dataset_id: string;
-  source: "original" | "upload";
+  source: "original";
   display_name: string;
   row_count: number;
   columns: string[];
@@ -143,6 +143,9 @@ export interface ResultSummary {
   initial_cv?: CVMetrics | null;
   best_parameters?: Record<string, unknown> | null;
   test: TestMetrics | null;
+  cv_sources?: Record<string, string>;
+  derived_cv_fields?: string[];
+  cv_std_convention?: string;
 }
 
 // ==================== Visualizations ====================

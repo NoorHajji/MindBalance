@@ -47,6 +47,8 @@ function rowFor(archive: Archive, model: ModelId, view: FeatureSet) {
 function archivedResults(archive: Archive): ResultSummary[] {
   const csv = archive.comparison_artifacts["cv_results.csv"];
   const cvRows: Fields[] = Array.isArray(csv) ? csv : [];
+  const foldCsv = archive.comparison_artifacts["fold_results.csv"];
+  const foldRows: Fields[] = Array.isArray(foldCsv) ? foldCsv : [];
   return modelIds.flatMap((model) => featureSets.flatMap((feature_set) => {
     const saved = rowFor(archive, model, feature_set);
     const tuned = record(saved.tuning_cv);
@@ -59,6 +61,21 @@ function archivedResults(archive: Archive): ResultSummary[] {
       entry["Feature Set"] === feature_set && entry.Stage === "Optimized");
     const initial = cvRows.find((entry) => entry.Model === names[model] &&
       entry["Feature Set"] === feature_set && entry.Stage === "Initial");
+    const optimizedFolds = foldRows.filter((entry) => entry.Model === names[model] &&
+      entry["Feature Set"] === feature_set && entry.Stage === "Optimized");
+    const completeFolds = optimizedFolds.length === 5 &&
+      new Set(optimizedFolds.map((entry) => Number(entry.Fold))).size === 5 &&
+      [1, 2, 3, 4, 5].every((fold) => optimizedFolds.some((entry) => Number(entry.Fold) === fold));
+    const foldMean = (key: string) => {
+      if (!completeFolds) return null;
+      const values = optimizedFolds.map((entry) => Number(entry[key]));
+      return values.every(Number.isFinite) ? values.reduce((sum, value) => sum + value, 0) / 5 : null;
+    };
+    const foldStd = (key: string) => {
+      const mean = foldMean(key);
+      return mean === null ? null : Math.sqrt(optimizedFolds.reduce((sum, entry) =>
+        sum + (Number(entry[key]) - mean) ** 2, 0) / 5);
+    };
     const baseline = record(saved.baseline_cv);
     const initialCv = {
       accuracy_mean: metric(initial?.["CV Accuracy"], baseline.cv_accuracy_mean),
@@ -67,12 +84,22 @@ function archivedResults(archive: Archive): ResultSummary[] {
       macro_f1_std: metric(initial?.["CV F1 Std"], baseline.cv_f1_macro_std),
     };
     if (!row && !initial && !Object.keys(saved).length) return [];
+    const savedAccuracyMean = metric(row?.["CV Accuracy"], tuned.tuned_cv_accuracy_mean);
+    const savedAccuracyStd = metric(tuned.tuned_cv_accuracy_std);
+    const savedF1Mean = metric(row?.["CV F1"], tuned.tuned_cv_f1_macro_mean, saved.cv_macro_f1);
+    const savedF1Std = metric(row?.["CV F1 Std"], tuned.tuned_cv_f1_macro_std);
     const cv = {
-      accuracy_mean: metric(row?.["CV Accuracy"], tuned.tuned_cv_accuracy_mean),
-      accuracy_std: metric(tuned.tuned_cv_accuracy_std),
-      macro_f1_mean: metric(row?.["CV F1"], tuned.tuned_cv_f1_macro_mean, saved.cv_macro_f1),
-      macro_f1_std: metric(row?.["CV F1 Std"], tuned.tuned_cv_f1_macro_std),
+      accuracy_mean: savedAccuracyMean ?? foldMean("Accuracy"),
+      accuracy_std: savedAccuracyStd ?? foldStd("Accuracy"),
+      macro_f1_mean: savedF1Mean ?? foldMean("F1"),
+      macro_f1_std: savedF1Std ?? foldStd("F1"),
     };
+    const derived_cv_fields = [
+      savedAccuracyMean === null && cv.accuracy_mean !== null ? "accuracy_mean" : null,
+      savedAccuracyStd === null && cv.accuracy_std !== null ? "accuracy_std" : null,
+      savedF1Mean === null && cv.macro_f1_mean !== null ? "macro_f1_mean" : null,
+      savedF1Std === null && cv.macro_f1_std !== null ? "macro_f1_std" : null,
+    ].filter((field): field is string => field !== null);
     const testMetrics = {
       accuracy: metric(test.test_accuracy, test.accuracy, test.Accuracy),
       macro_precision: metric(test.test_precision_macro, test.macro_precision, test.Precision),
@@ -85,6 +112,7 @@ function archivedResults(archive: Archive): ResultSummary[] {
       best_parameters: Object.keys(parameters).length ? parameters : null,
       initial_cv: Object.values(initialCv).some((value) => value !== null) ? initialCv : null,
       cv: Object.values(cv).some((value) => value !== null) ? cv : null,
+      derived_cv_fields,
       test: Object.values(testMetrics).some((value) => value !== null) ? testMetrics : null,
     }];
   }));

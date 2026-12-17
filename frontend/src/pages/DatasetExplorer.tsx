@@ -1,6 +1,5 @@
 import { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
-import { isMockApi } from '../services/api';
 import { getDataset, getDatasetStatistics, originalDatasetId } from '../services/datasetService';
 import type { Dataset, DatasetStatistics } from '../types/api';
 import './DatasetExplorer.css';
@@ -45,18 +44,20 @@ function Distribution({ counts, empty, labels = {} }: {
 }
 
 export default function DatasetExplorer() {
+  const [datasetId, setDatasetId] = useState<string>();
   const [dataset, setDataset] = useState<Dataset>();
   const [stats, setStats] = useState<DatasetStatistics>();
   const [attempt, setAttempt] = useState(0);
   const [loading, setLoading] = useState(true);
   const [loadError, setLoadError] = useState('');
+
   useEffect(() => {
     let active = true;
     async function load() {
       try {
-        const { dataset: selected } = await getDataset(originalDatasetId);
+        const { dataset: selected } = await getDataset(datasetId);
         if (!active) return;
-        if (originalDatasetId !== selected.dataset_id) {
+        if (datasetId && datasetId !== selected.dataset_id) {
           throw new Error('Received metadata for a different dataset.');
         }
         setDataset(selected);
@@ -75,13 +76,14 @@ export default function DatasetExplorer() {
     }
     void load();
     return () => { active = false; };
-  }, [attempt]);
+  }, [datasetId, attempt]);
 
-  function reload() {
+  function reload(id: string | undefined) {
     setDataset(undefined);
     setStats(undefined);
     setLoading(true);
     setLoadError('');
+    setDatasetId(id);
     setAttempt((previous) => previous + 1);
   }
 
@@ -123,11 +125,18 @@ export default function DatasetExplorer() {
         </div>
 
 
-        {isMockApi && <p className="eda-note">Development mode · Mock data</p>}
+        <div className="eda-dataset-controls">
+          <label className="eda-note">Dataset
+            <select aria-label="Select dataset" value={datasetId ?? originalDatasetId}
+              onChange={(event) => reload(event.target.value)} disabled={loading}>
+              <option value={originalDatasetId}>Original project dataset</option>
+            </select>
+          </label>
+        </div>
         {loading && <p role="status" className="eda-note">Loading dataset information…</p>}
         {loadError && <div role="alert" className="eda-dataset-controls eda-note">
           <span>{dataset ? 'Could not load statistics. ' : 'Could not load the dataset. '}{loadError}</span>
-          <button type="button" className="eda-filter-btn" onClick={reload}>Retry</button>
+          <button type="button" className="eda-filter-btn" onClick={() => reload(datasetId)}>Retry</button>
         </div>}
         {dataset?.row_count === 0 && <p role="status" className="eda-note">This dataset contains no records.</p>}
 
@@ -234,7 +243,7 @@ export default function DatasetExplorer() {
         {/* Footer */}
         <div className="eda-footer">
           <span className="eda-note">
-            {dataset && <Link to="/analysis">Original dataset analysis (static EDA)</Link>}
+            {dataset?.source === 'original' ? <Link to="/analysis">Original dataset analysis (static EDA)</Link> : null}
           </span>
           {dataset && <Link
             className="eda-cta"

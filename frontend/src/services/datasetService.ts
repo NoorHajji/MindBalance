@@ -9,7 +9,7 @@ const queryFor = (id?: string) => id ? `?dataset_id=${encodeURIComponent(isOrigi
 
 type DatasetInfo = {
   active_dataset: string;
-  available_datasets: { id: string; name: string; source: "default" | "uploaded" }[];
+  available_datasets: { id: string; name: string; source: "default" }[];
   rows: number;
   column_names: string[];
   missing_values_by_column: Record<string, number>;
@@ -27,7 +27,7 @@ function normalizeDataset(info: DatasetInfo): Dataset {
   const metadata = info.available_datasets.find((entry) => entry.id === info.active_dataset);
   return {
     dataset_id: info.active_dataset,
-    source: info.active_dataset === originalDatasetId ? "original" : "upload",
+    source: "original",
     display_name: metadata?.name ?? info.active_dataset,
     row_count: info.rows,
     columns: info.column_names,

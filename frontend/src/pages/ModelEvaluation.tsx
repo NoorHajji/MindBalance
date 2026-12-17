@@ -14,6 +14,8 @@ const names: Record<ModelId, string> = {
 };
 const numberPercent = new Intl.NumberFormat('en', { style: 'percent', maximumFractionDigits: 2 });
 const percent = (value: number | null | undefined) => value == null ? 'N/A' : numberPercent.format(value);
+const meanSd = (mean: number | null | undefined, sd: number | null | undefined) =>
+  mean == null ? 'N/A' : `${percent(mean)}${sd == null ? '' : ` ± ${percent(sd)}`}`;
 const colors = ['#5b46b8', '#9b6ed7', '#a0408a'];
 const message = (error: unknown) => error instanceof Error ? error.message : 'Request failed.';
 
@@ -151,14 +153,23 @@ export default function ModelEvaluation() {
           {scopedGroups.map((group, index) => <section className="eval-panel" key={group.split_id ?? index}>
             <h3 className="eval-panel-title">Classifier Comparison · {view === 'full' ? 'Full' : 'Reduced'}</h3>
             <p className="eval-note">Sorted by mean cross-validation macro F1. {group.split_id ? `Split: ${group.split_id}.` : 'The API does not expose a split identifier for these archived results.'} The table has no overall winner.</p>
+            <p className="eval-note">CV standard deviations use population SD (ddof=0); holdout columns show saved final test metrics. Fold-derived CV summaries use all five saved optimized folds.</p>
             <div className="eval-table-wrap">
               <table className="eval-table">
-                <thead><tr><th scope="col">Model</th><th scope="col">CV Mean Accuracy</th><th scope="col">CV Mean Macro F1</th><th scope="col">Pipeline</th></tr></thead>
+                <thead><tr><th scope="col">Model</th><th scope="col">CV Accuracy (mean ± SD)</th><th scope="col">CV Macro F1 (mean ± SD)</th>
+                  <th scope="col">Holdout Accuracy</th><th scope="col">Holdout Precision</th><th scope="col">Holdout Recall</th>
+                  <th scope="col">Holdout Macro F1</th><th scope="col">Holdout ROC-AUC</th><th scope="col">CV provenance</th><th scope="col">Pipeline</th></tr></thead>
                 <tbody>{[...group.entries].sort((a, b) => (b.cv?.macro_f1_mean ?? -1) - (a.cv?.macro_f1_mean ?? -1)).map((entry) => (
                   <tr key={entry.model} className={entry.model === model ? 'selected-row' : ''}>
                     <td><button type="button" className="eval-row-button" onClick={() => setModel(entry.model)}>{names[entry.model]}</button></td>
-                    <td>{percent(entry.cv?.accuracy_mean)}</td>
-                    <td>{percent(entry.cv?.macro_f1_mean)}</td>
+                    <td>{meanSd(entry.cv?.accuracy_mean, entry.cv?.accuracy_std)}</td>
+                    <td>{meanSd(entry.cv?.macro_f1_mean, entry.cv?.macro_f1_std)}</td>
+                    <td>{percent(entry.test?.accuracy)}</td>
+                    <td>{percent(entry.test?.macro_precision)}</td>
+                    <td>{percent(entry.test?.macro_recall)}</td>
+                    <td>{percent(entry.test?.macro_f1)}</td>
+                    <td>{percent(entry.test?.macro_ovr_auc)}</td>
+                    <td>{entry.derived_cv_fields?.length ? 'Includes fold-derived summaries' : 'Saved evaluation metrics'}</td>
                     <td>{inventory?.find((item) => item.model === entry.model && item.feature_set === view)?.available === true
                       ? 'Available' : inventory ? 'Unavailable' : 'Unverified'}</td>
                   </tr>
@@ -243,7 +254,7 @@ export default function ModelEvaluation() {
 
           <section className="eval-panel">
             <h3 className="eval-panel-title">{permutation ? 'Permutation Importance' : 'Feature Importance'}</h3>
-            {permutation && <p className="eval-note">Mean change in macro F1 after shuffling each original input, with standard deviation across 20 repeats on the shared holdout. These are model-level associations. Negative values indicate that shuffling improved the score.</p>}
+            {permutation && <p className="eval-note">Mean change in macro F1 after shuffling each original input, with standard deviation across 20 repeats on the shared holdout. That holdout was previously examined, so this is a post-hoc explanation, not an independent test. These are model-level associations. Negative values indicate that shuffling improved the score.</p>}
             {importance.length ? <div className="eval-features-list">
               {importance.map((item) => <div key={item.feature} className="eval-feat-row">
                 <div className="eval-feat-meta"><span>{item.feature}</span><span>{item.value.toLocaleString(undefined, { maximumFractionDigits: 5 })}{item.std != null && ` ± ${item.std.toFixed(5)}`}</span></div>
