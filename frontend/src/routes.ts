@@ -6,6 +6,7 @@ import ModelEvaluation from './pages/ModelEvaluation';
 import FeatureImportance from './pages/FeatureImportance';
 import Prediction from './pages/Prediction';
 import PredictionResult from './pages/PredictionResult';
+import PredictionAnalysisPage from './pages/PredictionAnalysisPage';
 import AboutUs from './pages/AboutUs';
 
 type AppRoute = {
@@ -24,5 +25,6 @@ export const routes: AppRoute[] = [
   { path: '/prediction', label: 'Prediction', Page: Prediction },
   { path: '/personal-info', Page: Prediction },
   { path: '/prediction-result', Page: PredictionResult },
+  { path: '/prediction-analysis', Page: PredictionAnalysisPage },
   { path: '/about', label: 'About Us', Page: AboutUs },
 ];

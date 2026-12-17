@@ -1,163 +1,131 @@
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useRef } from 'react';
 import { Link, useLocation } from 'react-router-dom';
-import {
-  ArrowRight, BarChart3, Check, Download,
-  Lightbulb, PieChart, RotateCcw, ListChecks,
-} from 'lucide-react';
+import { ArrowRight, BarChart3, Check, Download, Lightbulb, ListChecks, PieChart, RotateCcw } from 'lucide-react';
 import '@fontsource/poppins/latin-400.css';
 import '@fontsource/poppins/latin-500.css';
 import '@fontsource/poppins/latin-600.css';
 import '@fontsource/poppins/latin-700.css';
+import { categoryCopy, disclaimer, formatProbability, getAdvice, formatSubmittedInputs, ProbabilityCards } from '../components/PredictionAnalysis';
 import PredictionIllustration from '../components/PredictionIllustration';
 import { isMockApi } from '../services/api';
 import type { PredictionResponse } from '../types/api';
 import './PredictionResult.css';
 
-const recommendations = [
-  'Set a daily limit for social media use that fits your routine.',
-  'Try keeping a consistent bedtime and wake-up time.',
-  'Make time for offline activities like reading, exercise, or seeing friends.',
-];
-
-const disclaimer = 'This prediction is for educational purposes only and is not a medical or psychological diagnosis.';
-const formatProbability = new Intl.NumberFormat('en', { style: 'percent', maximumFractionDigits: 1 });
-
-function saveResult(result: PredictionResponse, isDemo: boolean) {
+function saveResult(result: PredictionResponse) {
   const summary = [
-    isDemo ? 'MindBalance – demo result' : 'MindBalance – prediction result',
-    `Level: ${result.label}`,
+    result.is_mock ? 'MindBalance demo result' : 'MindBalance digital well-being result',
+    `Predicted category: ${result.label}`,
     '',
-    ...result.probabilities.map(({ label, probability }) => `${label}: ${formatProbability.format(probability)}`),
+    ...(result.probabilities.length
+      ? result.probabilities.map(({ label, probability }) => `${label}: ${formatProbability.format(probability)}`)
+      : ['Class probabilities are unavailable.']),
     '',
-    'Digital well-being recommendations',
-    ...recommendations.map((recommendation) => `• ${recommendation}`),
+    'Suggested well-being goals',
+    ...getAdvice(result).map(({ goal }) => `- ${goal}`),
     '',
     disclaimer,
   ].join('\n');
   const url = URL.createObjectURL(new Blob([summary], { type: 'text/plain;charset=utf-8' }));
   const download = document.createElement('a');
   download.href = url;
-  download.download = isDemo ? 'mindbalance-demo-result.txt' : 'mindbalance-prediction-result.txt';
+  download.download = result.is_mock ? 'mindbalance-demo-result.txt' : 'mindbalance-prediction-result.txt';
   document.body.append(download);
   download.click();
   download.remove();
   window.setTimeout(() => URL.revokeObjectURL(url), 1000);
 }
 
+function CategoryGauge({ result }: { result: PredictionResponse }) {
+  const angle = { Low: -60, Moderate: 0, High: 60 }[result.label];
+  return (
+    <svg className="wb-gauge" viewBox="0 0 340 182" role="img" aria-label={`Category gauge points to ${result.label}`}>
+      <path className="wb-gauge-low" d="M32 146a138 138 0 0 1 63-116" />
+      <path className="wb-gauge-moderate" d="M105 24a138 138 0 0 1 130 0" />
+      <path className="wb-gauge-high" d="M245 30a138 138 0 0 1 63 116" />
+      <g className="wb-needle" style={{ transform: `rotate(${angle}deg)` }}>
+        <path d="M163 145 170 48 177 145Z" />
+      </g>
+      <circle className="wb-pivot" cx="170" cy="145" r="10" />
+      <text x="39" y="175" textAnchor="middle">Low</text>
+      <text x="170" y="175" textAnchor="middle">Moderate</text>
+      <text x="301" y="175" textAnchor="middle">High</text>
+    </svg>
+  );
+}
+
 export default function PredictionResult() {
   const location = useLocation();
   const state = location.state as { prediction?: PredictionResponse } | null;
   const result = state?.prediction?.is_mock === isMockApi ? state?.prediction : undefined;
-  const isDemo = result?.is_mock === true;
-  const [showDetails, setShowDetails] = useState(false);
-  const detailsTitleRef = useRef<HTMLHeadingElement>(null);
-  const predictedProbability = result?.probabilities.find(({ class_id }) => class_id === result.class_id)?.probability;
   const titleRef = useRef<HTMLHeadingElement>(null);
 
   useEffect(() => {
     titleRef.current?.focus({ preventScroll: true });
-  }, []);
+  }, [location.key]);
 
-  useEffect(() => {
-    if (showDetails) detailsTitleRef.current?.focus();
-  }, [showDetails]);
-
-  if (!result) {
-    return (
-      <article className="prediction-result">
-        <div className="prediction-art"><PredictionIllustration /></div>
-        <div className="prediction-panel">
-          <div className="prediction-headline"><h1 ref={titleRef} tabIndex={-1}>Your Prediction Result</h1></div>
-          <p className="prediction-intro">Complete the assessment to see your result.</p>
-          <div className="prediction-actions"><Link to="/personal-info">Start Assessment <ArrowRight aria-hidden="true" /></Link></div>
-          <p className="prediction-disclaimer">{disclaimer}</p>
-        </div>
-      </article>
-    );
-  }
+  const probability = result?.probabilities.find(({ class_id }) => class_id === result.class_id)?.probability;
 
   return (
     <article className="prediction-result">
-      <div className="prediction-art">
-        <PredictionIllustration />
-      </div>
+      <div className="prediction-shell">
+        <div className="prediction-art" aria-hidden="true"><PredictionIllustration /></div>
+        <div className="prediction-panel">
+          <header className="wb-header">
+            <h1 ref={titleRef} tabIndex={-1}>Your Digital Well-being Results</h1>
+          </header>
 
-      <div className="prediction-panel">
-        <div className="prediction-headline">
-          <h1 ref={titleRef} tabIndex={-1}>Your Social Media Addiction Level</h1>
-          <span className="prediction-level" data-level={result.label.toLowerCase()}>
-            <BarChart3 aria-hidden="true" />{result.label}
-          </span>
-        </div>
-        <p className="prediction-intro">
-          {isDemo
-            ? 'Demonstration result with fixed example probabilities.'
-            : `The assessment returned a ${result.label.toLowerCase()} category based on the submitted habits.`}
-        </p>
-        {isDemo && <p className="prediction-model">Demo result · mock API</p>}
+          {result ? <>
+            {result.is_mock && <p className="wb-demo">Demo result · Mock API</p>}
+            <section className="wb-hero wb-panel" aria-labelledby="wb-category">
+              <CategoryGauge key={location.key} result={result} />
+              <div className="wb-category-summary">
+                <p className="wb-category-caption">Predicted category</p>
+                <h2 id="wb-category" className="wb-category" data-level={result.label.toLowerCase()}>{result.label}</h2>
+                <p className="wb-probability-caption">{probability == null ? 'Category probability unavailable'
+                  : `${formatProbability.format(probability)} model probability for ${result.label}`}</p>
+                <p className="wb-copy">{categoryCopy[result.label]}</p>
+              </div>
+            </section>
 
-        <div className="prediction-details">
-          <section className="prediction-card">
-            <h2><PieChart aria-hidden="true" />Prediction Probabilities</h2>
-            {result.probabilities.length ? (
-              <ul className="prediction-probabilities">
-                {result.probabilities.map(({ class_id, label, probability }) => (
-                  <li key={class_id} data-selected={class_id === result.class_id}>
-                    <span>{label}</span>
-                    <span className="prediction-track" aria-hidden="true">
-                      <span style={{ width: `${probability * 100}%` }} />
-                    </span>
-                    <strong>{formatProbability.format(probability)}</strong>
-                  </li>
-                ))}
+            <div className="prediction-details">
+              <section className="wb-panel prediction-card" aria-labelledby="wb-probabilities">
+                <h2 id="wb-probabilities"><PieChart aria-hidden="true" />Prediction Probabilities</h2>
+                <ProbabilityCards result={result} />
+                <p className="wb-muted">Category probabilities describe model estimates. They do not measure severity or medical risk.</p>
+              </section>
+
+              <section className="wb-panel prediction-card">
+                <h2><ListChecks aria-hidden="true" />Submitted Model Inputs</h2>
+                <dl className="prediction-factors">
+                  {formatSubmittedInputs(result).map(({ label, value }) => <div key={label}>
+                    <dt>{label}</dt><dd>{value ?? 'Unavailable'}</dd>
+                  </div>)}
+                </dl>
+              </section>
+            </div>
+
+            <section className="wb-panel prediction-card prediction-recommendations">
+              <h2><Lightbulb aria-hidden="true" />General Wellness Recommendations</h2>
+              <ul>
+                <li><Check aria-hidden="true" />Set a daily social media limit that fits your routine.</li>
+                <li><Check aria-hidden="true" />Keep a consistent bedtime and wake-up time.</li>
+                <li><Check aria-hidden="true" />Make time for offline activities you enjoy.</li>
               </ul>
-            ) : <p>Class probabilities are unavailable for this result.</p>}
-          </section>
+            </section>
 
-          <section className="prediction-card">
-            <h2><ListChecks aria-hidden="true" />Submitted Model Inputs</h2>
-            {result.inputs?.length ? (
-              <ul className="prediction-factors">
-                {result.inputs.map(({ label, value }) => <li key={label}>{label}: {value}</li>)}
-              </ul>
-            ) : <p>Submitted input details are unavailable for this result.</p>}
-          </section>
+            <div className="wb-actions prediction-actions">
+              <Link className="wb-button" to="/personal-info"><RotateCcw aria-hidden="true" />Try Again</Link>
+              <button className="wb-button wb-primary" type="button" onClick={() => saveResult(result)}><Download aria-hidden="true" />Save Result</button>
+              <Link className="wb-button" to="/prediction-analysis" state={{ prediction: result }}>
+                <BarChart3 aria-hidden="true" />View Detailed Analysis<ArrowRight aria-hidden="true" />
+              </Link>
+            </div>
+          </> : <div className="wb-empty">
+            <p>Complete the assessment to see your result.</p>
+            <Link className="wb-button wb-primary" to="/personal-info">Start Assessment <ArrowRight aria-hidden="true" /></Link>
+          </div>}
+          <p className="wb-disclaimer">{disclaimer}</p>
         </div>
-
-        <section className="prediction-card prediction-recommendations">
-          <h2><Lightbulb aria-hidden="true" />General Wellness Recommendations</h2>
-          <ul>
-            {recommendations.map((recommendation) => (
-              <li key={recommendation}>
-                <span className="prediction-check"><Check size={14} aria-hidden="true" /></span>
-                {recommendation}
-              </li>
-            ))}
-          </ul>
-        </section>
-
-        <div className="prediction-actions">
-          <Link to="/personal-info"><RotateCcw aria-hidden="true" />Try Again</Link>
-          <button type="button" className="prediction-save" onClick={() => saveResult(result, isDemo)}><Download aria-hidden="true" />Save Result</button>
-          <button type="button" aria-expanded={showDetails} onClick={() => setShowDetails(!showDetails)}>
-            <BarChart3 aria-hidden="true" />
-            {showDetails ? 'Hide Detailed Analysis' : 'View Detailed Analysis'}
-            <ArrowRight aria-hidden="true" />
-          </button>
-        </div>
-        {showDetails && (
-          <section id="personal-prediction-details" className="prediction-card prediction-personal-details">
-            <h2 ref={detailsTitleRef} tabIndex={-1}>
-              <BarChart3 aria-hidden="true" />Detailed Analysis
-            </h2>
-            <p>
-              {isDemo ? 'This demonstration' : 'The assessment'} estimated the <strong>{result.label}</strong> category
-              {predictedProbability !== undefined && <> with a model probability of <strong>{formatProbability.format(predictedProbability)}</strong></>}.
-            </p>
-            <p>Individual model explanations are unavailable for this result.</p>
-          </section>
-        )}
-        <p className="prediction-disclaimer">{disclaimer}</p>
       </div>
     </article>
   );
