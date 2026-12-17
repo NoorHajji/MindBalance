@@ -70,3 +70,36 @@ def test_invalid_model_and_dataset_binding(client):
 
     res_missing_ds = client.get("/api/results/comparison?dataset_id=missing_file.csv")
     assert res_missing_ds.status_code == 404
+
+
+def test_results_use_only_saved_artifacts(client, monkeypatch):
+    import joblib
+    import sklearn.model_selection
+    from sklearn.pipeline import Pipeline
+
+    def forbidden(*args, **kwargs):
+        pytest.fail("Results endpoints must not load or fit model pipelines")
+
+    monkeypatch.setattr(joblib, "load", forbidden)
+    monkeypatch.setattr(Pipeline, "fit", forbidden)
+    monkeypatch.setattr(sklearn.model_selection, "cross_validate", forbidden)
+    monkeypatch.setattr(sklearn.model_selection, "cross_val_score", forbidden)
+
+    assert client.get("/api/results").status_code == 200
+    comparison = client.get("/api/results/comparison").get_json()
+    assert comparison["total_entries"] == 10
+    assert len(comparison["leaders_by_feature_set"]["full"]) == 4
+    assert comparison["leaders_by_feature_set"]["reduced"][0]["model"] == "svm"
+    assert comparison["approved_assessment"] == {"model": "svm", "feature_set": "reduced"}
+    for row in comparison["comparison"]:
+        response = client.get(f"/api/results/{row['model']}/{row['feature_set']}")
+        assert response.status_code == 200
+        detail = response.get_json()
+        assert detail["metrics"]["cv_accuracy_std"] is not None
+        assert detail["metrics"]["initial_cv"]["cv_accuracy_std"] is not None
+        assert detail["metrics"]["best_params"]
+        assert detail["evaluation_id"] is None and detail["split_id"] is None
+
+    svm = client.get("/api/results/svm/reduced").get_json()
+    assert len(svm["feature_importance"]) == 6
+    assert all(row["method"] == "permutation" and row["std"] >= 0 for row in svm["feature_importance"])

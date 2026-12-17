@@ -1,0 +1,58 @@
+{
+  "provenance": {
+    "dataset_id": "default",
+    "dataset_file": "students_social_media_addiction.csv",
+    "dataset_sha256": "396c5612afa06d8f7b00f6451b97fa97e4bf67a037d9b47b4ae22145c6401ce3",
+    "partition": "shared_partition holdout",
+    "holdout_records": 212,
+    "training_records": 493,
+    "holdout_position_sha256": "63bf81c9cda55e9da8569bd1d99ae190819ab8b58e1facc1e66e106b091c88b1"
+  },
+  "model": "svm",
+  "feature_set": "reduced",
+  "model_artifact": "backend/models/svm_reduced.joblib",
+  "model_sha256": "623a49bcabe040e7fc225728bdce46c4c4945bd16a45b1d31f1c2116d5a59a62",
+  "scoring": "f1_macro",
+  "repeats": 20,
+  "random_state": 42,
+  "baseline_macro_f1": 0.8378290918336685,
+  "purpose": "Post-hoc holdout interpretation only",
+  "feature_importance": [
+    {
+      "feature": "Avg_Daily_Usage_Hours",
+      "importance": 0.31797273497036127,
+      "std": 0.025704855638706503,
+      "method": "permutation"
+    },
+    {
+      "feature": "Sleep_Hours_Per_Night",
+      "importance": 0.24907693624109822,
+      "std": 0.0353350573222227,
+      "method": "permutation"
+    },
+    {
+      "feature": "Most_Used_Platform",
+      "importance": 0.10843305124511107,
+      "std": 0.019222455234694378,
+      "method": "permutation"
+    },
+    {
+      "feature": "Academic_Level",
+      "importance": 0.09110637894976854,
+      "std": 0.034679018259839794,
+      "method": "permutation"
+    },
+    {
+      "feature": "Age",
+      "importance": 0.031020813897719622,
+      "std": 0.012046104456590549,
+      "method": "permutation"
+    },
+    {
+      "feature": "Gender",
+      "importance": 0.01983831984612614,
+      "std": 0.017851883568220737,
+      "method": "permutation"
+    }
+  ]
+}

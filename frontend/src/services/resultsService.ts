@@ -17,7 +17,7 @@ type FlaskDetail = {
   model_saved: boolean;
   confusion_matrix: { labels: string[]; matrix: number[][] } | null;
   roc_curves: { curves: { label: string; fpr: number[]; tpr: number[]; auc: number }[] } | null;
-  feature_importance: { feature: string; importance: number }[] | null;
+  feature_importance: { feature: string; importance: number; method?: string; std?: number }[] | null;
 };
 
 async function decodeResults(response: Response): Promise<unknown> {
@@ -105,8 +105,7 @@ export async function getComparison(datasetId?: string, featureSet?: FeatureSet)
     return apiRequest<ComparisonResponse>(`/results/comparison${featureSet ? `?feature_set=${featureSet}` : ""}`);
   }
 
-  // The Flask comparison endpoint ranks on holdout scores and omits some archive formats.
-  // Sort the saved optimized CV rows instead and leave the official winner to the selection record.
+  // Use full-precision saved CV scores. The Flask compatibility response rounds summary metrics.
   const { results } = await getResults(id);
   return {
     dataset_id: id,
@@ -128,6 +127,14 @@ export async function getModelResult(
   if (isMockApi) return apiRequest<ResultDetailResponse>(path);
   const [detail, archive] = await Promise.all([apiRequest<FlaskDetail>(path, {}, decodeResults), apiRequest<Archive>("/results", {}, decodeResults)]);
   const summary = archivedResults(archive).find((entry) => entry.model === model && entry.feature_set === featureSet);
+  const cvFields = (fields: Fields) => ({
+    accuracy_mean: metric(fields.cv_accuracy_mean),
+    accuracy_std: metric(fields.cv_accuracy_std),
+    macro_f1_mean: metric(fields.cv_f1_mean),
+    macro_f1_std: metric(fields.cv_f1_std),
+  });
+  const initial = cvFields(record(detail.metrics.initial_cv));
+  const tuned = cvFields(detail.metrics);
   const order = detail.confusion_matrix?.labels.map((label) => classLabels.findIndex((value) => value === label));
   const knownOrder = order?.length === classLabels.length && new Set(order).size === classLabels.length &&
     order.every((id) => id >= 0) ? order as ClassId[] : [];
@@ -137,14 +144,27 @@ export async function getModelResult(
   });
   return { result: {
     model, feature_set: featureSet, dataset_id: originalDatasetId, evaluation_id: null, split_id: null,
-    initial_cv: summary?.initial_cv ?? null,
-    cv: summary?.cv ?? null, test: summary?.test ?? null,
+    initial_cv: { ...initial,
+      accuracy_mean: summary?.initial_cv?.accuracy_mean ?? initial.accuracy_mean,
+      macro_f1_mean: summary?.initial_cv?.macro_f1_mean ?? initial.macro_f1_mean,
+    },
+    cv: { ...tuned,
+      accuracy_mean: summary?.cv?.accuracy_mean ?? tuned.accuracy_mean,
+      macro_f1_mean: summary?.cv?.macro_f1_mean ?? tuned.macro_f1_mean,
+    },
+    test: {
+      accuracy: summary?.test?.accuracy ?? metric(detail.metrics.test_accuracy),
+      macro_precision: summary?.test?.macro_precision ?? metric(detail.metrics.test_precision),
+      macro_recall: summary?.test?.macro_recall ?? metric(detail.metrics.test_recall),
+      macro_f1: summary?.test?.macro_f1 ?? metric(detail.metrics.test_f1),
+      macro_ovr_auc: summary?.test?.macro_ovr_auc ?? metric(detail.metrics.test_roc_auc),
+    },
     best_parameters: detail.metrics.best_params ? record(detail.metrics.best_params) : summary?.best_parameters ?? null,
     class_order: knownOrder,
     confusion_matrix: knownOrder.length ? detail.confusion_matrix?.matrix ?? null : null,
     roc: roc?.length ? roc : null,
-    feature_importance: detail.feature_importance?.map(({ feature, importance }) =>
-      ({ feature, value: importance, method: null })) ?? null,
+    feature_importance: detail.feature_importance?.map(({ feature, importance, method, std }) =>
+      ({ feature, value: importance, method: method ?? null, std })) ?? null,
     model_saved: detail.model_saved,
   }};
 }

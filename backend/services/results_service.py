@@ -1,34 +1,21 @@
 """Model evaluation results loader, comparison builder, and visualization data service."""
 
-from functools import lru_cache
+from hashlib import sha256
 import json
 import math
 from pathlib import Path
+from statistics import fmean, pstdev
 
-import joblib
 import numpy as np
 import pandas as pd
-from sklearn.base import clone
-from sklearn.metrics import (
-    accuracy_score,
-    auc,
-    confusion_matrix,
-    f1_score,
-    precision_score,
-    recall_score,
-    roc_auc_score,
-    roc_curve,
-)
-from sklearn.model_selection import cross_validate
-from sklearn.preprocessing import label_binarize
 
-from backend.preprocessing import CLASS_NAMES, prepare_shared_data, shared_partition
+from backend.config import MODEL_SEARCH_DIRS
+from backend.preprocessing import N_SPLITS
 from backend.services.dataset_service import DEFAULT_DATASET_ID, resolve_dataset_path
 
 PROJECT_ROOT = Path(__file__).resolve().parents[2]
 RESULTS_DIR = PROJECT_ROOT / "results"
 COMPARISON_DIR = RESULTS_DIR / "comparison"
-MODELS_DIRS = [PROJECT_ROOT / "backend" / "models", RESULTS_DIR]
 RAW_DATASET_PATH = PROJECT_ROOT / "data" / "raw" / "students_social_media_addiction.csv"
 
 SUPPORTED_MODELS = ("naive_bayes", "decision_tree", "random_forest", "xgboost", "svm")
@@ -107,7 +94,7 @@ def _find_saved_model_path(model_name: str, feature_set: str) -> Path | None:
         f"{model_name}_{feature_set}.joblib",
         f"{model_name}_{feature_set}.pkl",
     ]
-    for directory in MODELS_DIRS:
+    for directory in MODEL_SEARCH_DIRS:
         for filename in candidates:
             path = directory / filename
             if path.exists():
@@ -135,37 +122,14 @@ def _extract_view_metrics(model_name: str, raw_data, feature_set: str) -> dict |
     if not isinstance(view_block, dict):
         return None
 
-    baseline_cv = view_block.get("baseline_cv", view_block.get("cv", {}))
     tuning_cv = view_block.get("tuning_cv", view_block.get("tuning", {}))
     final_test = view_block.get("final_test", view_block.get("test", view_block))
 
-    cv_acc_mean = _pick_metric(
-        tuning_cv, "tuned_cv_accuracy_mean", "cv_accuracy_mean", "accuracy_mean"
-    ) or _pick_metric(baseline_cv, "cv_accuracy_mean", "accuracy_mean") or _pick_metric(
-        view_block, "cv_accuracy", "CV Accuracy"
-    )
-
-    cv_acc_std = _pick_metric(
-        tuning_cv, "tuned_cv_accuracy_std", "cv_accuracy_std", "accuracy_std"
-    ) or _pick_metric(baseline_cv, "cv_accuracy_std", "accuracy_std")
-
-    cv_f1_mean = _pick_metric(
-        tuning_cv, "tuned_cv_f1_macro_mean", "cv_f1_macro_mean", "cv_macro_f1", "cv_f1_mean", "f1_mean"
-    ) or _pick_metric(baseline_cv, "cv_f1_macro_mean", "cv_macro_f1", "cv_f1_mean", "f1_mean") or _pick_metric(
-        view_block, "cv_macro_f1", "cv_f1", "CV F1"
-    )
-
-    cv_f1_std = _pick_metric(
-        tuning_cv, "tuned_cv_f1_macro_std", "cv_f1_macro_std", "cv_f1_std", "f1_std"
-    ) or _pick_metric(baseline_cv, "cv_f1_macro_std", "cv_f1_std", "f1_std") or _pick_metric(
-        view_block, "CV F1 Std", "cv_f1_std"
-    )
-
     return {
-        "cv_accuracy_mean": cv_acc_mean,
-        "cv_accuracy_std": cv_acc_std,
-        "cv_f1_mean": cv_f1_mean,
-        "cv_f1_std": cv_f1_std,
+        "cv_accuracy_mean": _pick_metric(tuning_cv, "tuned_cv_accuracy_mean", "cv_accuracy_mean", "accuracy_mean"),
+        "cv_accuracy_std": _pick_metric(tuning_cv, "tuned_cv_accuracy_std", "cv_accuracy_std", "accuracy_std"),
+        "cv_f1_mean": _pick_metric(tuning_cv, "tuned_cv_f1_macro_mean", "cv_f1_mean", "f1_mean"),
+        "cv_f1_std": _pick_metric(tuning_cv, "tuned_cv_f1_macro_std", "cv_f1_std", "f1_std"),
         "test_accuracy": _pick_metric(final_test, "test_accuracy", "accuracy", "Accuracy"),
         "test_precision": _pick_metric(
             final_test, "test_precision_macro", "test_precision", "macro_precision", "precision_macro", "Precision"
@@ -184,171 +148,29 @@ def _extract_view_metrics(model_name: str, raw_data, feature_set: str) -> dict |
     }
 
 
-def _load_decision_tree_metrics(feature_set: str) -> dict | None:
-    rows = _load_csv_results(RESULTS_DIR / "decision_tree_results.csv")
-    if not rows:
-        return None
-
-    matched = [
-        r for r in rows
-        if str(r.get("Feature Set", "")).strip().lower() == feature_set
+def _archived_cv(fold_rows, model_name, feature_set, stage):
+    rows = [
+        row for row in fold_rows
+        if (row.get("Model"), row.get("Feature Set"), row.get("Stage")) ==
+        (model_name, feature_set, stage)
     ]
-    if not matched:
-        return None
-
-    chosen = next(
-        (r for r in matched if "optimized" in str(r.get("Model", "")).lower()),
-        matched[-1],
-    )
-    return {
-        "cv_accuracy_mean": _pick_metric(chosen, "CV Accuracy"),
-        "cv_accuracy_std": None,
-        "cv_f1_mean": _pick_metric(chosen, "CV F1"),
-        "cv_f1_std": _pick_metric(chosen, "CV F1 Std"),
-        "test_accuracy": None,
-        "test_precision": None,
-        "test_recall": None,
-        "test_f1": None,
-        "test_roc_auc": None,
-        "best_params": None,
-        "feature_importance": None,
-    }
-
-
-def _enrich_xgboost_cv(metrics: dict, feature_set: str) -> dict:
-    rows = _load_csv_results(RESULTS_DIR / "xgboost_cv_results.csv")
-    for r in rows:
-        fset = str(r.get("Feature Set", r.get("feature_set", ""))).strip().lower()
-        if fset == feature_set:
-            if metrics.get("cv_accuracy_mean") is None:
-                metrics["cv_accuracy_mean"] = _pick_metric(r, "CV Accuracy", "cv_accuracy_mean", "cv_accuracy")
-            if metrics.get("cv_accuracy_std") is None:
-                metrics["cv_accuracy_std"] = _pick_metric(r, "CV Accuracy Std", "cv_accuracy_std")
-            if metrics.get("cv_f1_mean") is None:
-                metrics["cv_f1_mean"] = _pick_metric(r, "CV F1", "CV Macro F1", "cv_f1_macro_mean", "cv_f1_mean", "cv_f1")
-            if metrics.get("cv_f1_std") is None:
-                metrics["cv_f1_std"] = _pick_metric(r, "CV F1 Std", "cv_f1_macro_std", "cv_f1_std")
+    if len(rows) != N_SPLITS or {row.get("Fold") for row in rows} != set(range(1, N_SPLITS + 1)):
+        return {}
+    metrics = {}
+    for column, prefix in (("Accuracy", "cv_accuracy"), ("F1", "cv_f1")):
+        values = [row.get(column) for row in rows]
+        if all(isinstance(value, (int, float)) and 0 <= value <= 1 for value in values):
+            metrics[f"{prefix}_mean"] = round(fmean(values), 4)
+            metrics[f"{prefix}_std"] = round(pstdev(values), 4)
     return metrics
 
 
-def _unwrap_pipeline_parts(loaded_obj):
-    """Extract (pipeline, preprocessor, estimator) from Pipeline, GridSearchCV, or raw estimator."""
-    obj = getattr(loaded_obj, "best_estimator_", loaded_obj)
-    if hasattr(obj, "named_steps") and obj.steps:
-        estimator = obj.steps[-1][1]
-        preprocessor = obj.named_steps.get("preprocessor")
-        if preprocessor is None and len(obj.steps) > 1:
-            preprocessor = obj.steps[0][1]
-        return obj, preprocessor, estimator
-    return obj, None, obj
-
-
-@lru_cache(maxsize=16)
-def _compute_model_eval_and_cv(model_name: str, feature_set: str, need_cv: bool = False) -> dict:
-    """Compute test metrics, confusion matrix, ROC curves, feature importance, and optional CV."""
-    empty_payload = {
-        "test_metrics": {},
-        "cv_metrics": {},
-        "confusion_matrix": None,
-        "roc_curves": None,
-        "feature_importance": None,
-    }
-    model_path = _find_saved_model_path(model_name, feature_set)
-    if model_path is None or not RAW_DATASET_PATH.exists():
-        return empty_payload
-
-    try:
-        loaded_obj = joblib.load(model_path)
-    except Exception:
-        return empty_payload
-
-    pipeline, preprocessor, estimator = _unwrap_pipeline_parts(loaded_obj)
-
-    df = pd.read_csv(RAW_DATASET_PATH)
-    features, y, groups = prepare_shared_data(df)
-    train_idx, test_idx, folds = shared_partition(y, groups)
-
-    X_train = features[feature_set].iloc[train_idx]
-    y_train = y.iloc[train_idx]
-    X_test = features[feature_set].iloc[test_idx]
-    y_test = y.iloc[test_idx]
-    class_labels = [CLASS_NAMES[i] for i in sorted(CLASS_NAMES)]
-
-    y_pred = pipeline.predict(X_test)
-    test_metrics = {
-        "test_accuracy": round(float(accuracy_score(y_test, y_pred)), 4),
-        "test_precision": round(float(precision_score(y_test, y_pred, average="macro", zero_division=0)), 4),
-        "test_recall": round(float(recall_score(y_test, y_pred, average="macro", zero_division=0)), 4),
-        "test_f1": round(float(f1_score(y_test, y_pred, average="macro", zero_division=0)), 4),
-    }
-
-    cm = confusion_matrix(y_test, y_pred, labels=sorted(CLASS_NAMES))
-    cm_payload = {"labels": class_labels, "matrix": cm.tolist()}
-
-    roc_payload = None
-    if hasattr(pipeline, "predict_proba"):
-        y_proba = pipeline.predict_proba(X_test)
-        y_test_bin = label_binarize(y_test, classes=sorted(CLASS_NAMES))
-        curves = []
-        for idx, label in enumerate(class_labels):
-            fpr, tpr, _ = roc_curve(y_test_bin[:, idx], y_proba[:, idx])
-            curves.append({
-                "label": label,
-                "fpr": [round(float(v), 4) for v in fpr],
-                "tpr": [round(float(v), 4) for v in tpr],
-                "auc": round(float(auc(fpr, tpr)), 4),
-            })
-        macro_auc = float(roc_auc_score(y_test, y_proba, multi_class="ovr", average="macro"))
-        test_metrics["test_roc_auc"] = round(macro_auc, 4)
-        roc_payload = {"macro_auc": round(macro_auc, 4), "curves": curves}
-
-    importance_payload = None
-    if preprocessor is not None and hasattr(preprocessor, "get_feature_names_out"):
-        feature_names = preprocessor.get_feature_names_out().tolist()
-    else:
-        feature_names = X_test.columns.tolist()
-
-    importances = None
-    if hasattr(estimator, "feature_importances_"):
-        importances = np.asarray(estimator.feature_importances_, dtype=float)
-    elif hasattr(estimator, "coef_"):
-        coef = np.asarray(estimator.coef_, dtype=float)
-        importances = np.mean(np.abs(coef), axis=0) if coef.ndim > 1 else np.abs(coef)
-
-    if importances is not None and len(importances) == len(feature_names):
-        importance_payload = sorted(
-            [
-                {"feature": str(name), "importance": round(float(score), 5)}
-                for name, score in zip(feature_names, importances)
-            ],
-            key=lambda item: item["importance"],
-            reverse=True,
-        )
-
-    cv_metrics = {}
-    if need_cv:
-        cv_scores = cross_validate(
-            clone(pipeline),
-            X_train,
-            y_train,
-            cv=folds,
-            scoring={"accuracy": "accuracy", "f1_macro": "f1_macro"},
-            n_jobs=-1,
-        )
-        cv_metrics = {
-            "cv_accuracy_mean": round(float(cv_scores["test_accuracy"].mean()), 4),
-            "cv_accuracy_std": round(float(cv_scores["test_accuracy"].std()), 4),
-            "cv_f1_mean": round(float(cv_scores["test_f1_macro"].mean()), 4),
-            "cv_f1_std": round(float(cv_scores["test_f1_macro"].std()), 4),
-        }
-
-    return sanitize_for_json({
-        "test_metrics": test_metrics,
-        "cv_metrics": cv_metrics,
-        "confusion_matrix": cm_payload,
-        "roc_curves": roc_payload,
-        "feature_importance": importance_payload,
-    })
+def _read_visualizations():
+    archive = _read_json_safe(COMPARISON_DIR / "holdout_visualizations.json") or {}
+    dataset_hash = archive.get("provenance", {}).get("dataset_sha256")
+    if dataset_hash != sha256(RAW_DATASET_PATH.read_bytes()).hexdigest():
+        return {}
+    return archive.get("models", {})
 
 
 def _resolve_and_validate_dataset_binding(dataset_id: str | None) -> dict:
@@ -362,35 +184,35 @@ def _resolve_and_validate_dataset_binding(dataset_id: str | None) -> dict:
     return {"id": resolved_id, "name": path.name}
 
 
-def _get_complete_model_metrics(model_name: str, feature_set: str) -> dict | None:
-    """Load stored metrics for a model/view and fill any missing CV/Test metrics from saved model."""
-    metrics = None
-    if model_name == "decision_tree":
-        metrics = _load_decision_tree_metrics(feature_set)
-    else:
-        raw_json = _read_json_safe(RESULTS_DIR / f"{model_name}_metrics.json")
-        if raw_json is not None:
-            metrics = _extract_view_metrics(model_name, raw_json, feature_set)
-            if model_name == "xgboost" and metrics is not None:
-                metrics = _enrich_xgboost_cv(metrics, feature_set)
-
-    model_path = _find_saved_model_path(model_name, feature_set)
-    if metrics is None and model_path is None:
+def _get_complete_model_metrics(model_name, feature_set, visualizations, fold_rows, configurations):
+    raw = _read_json_safe(RESULTS_DIR / f"{model_name}_metrics.json")
+    metrics = _extract_view_metrics(model_name, raw, feature_set) or {}
+    chart = visualizations.get(model_name, {}).get(feature_set, {})
+    archive_name = "SVM" if model_name == "svm" else MODEL_DISPLAY_NAMES[model_name]
+    tuned = _archived_cv(fold_rows, archive_name, feature_set, "Optimized")
+    initial = _archived_cv(fold_rows, archive_name, feature_set, "Initial")
+    if not metrics and not chart and not tuned:
         return None
-    if metrics is None:
-        metrics = {}
 
-    need_cv = metrics.get("cv_f1_mean") is None or metrics.get("cv_accuracy_mean") is None
-    computed = _compute_model_eval_and_cv(model_name, feature_set, need_cv=need_cv)
-
-    for key, val in computed["cv_metrics"].items():
+    for key, value in {**tuned, **chart.get("test_metrics", {})}.items():
         if metrics.get(key) is None:
-            metrics[key] = val
-    for key, val in computed["test_metrics"].items():
-        if metrics.get(key) is None:
-            metrics[key] = val
-
+            metrics[key] = value
+    if metrics.get("best_params") is None:
+        metrics["best_params"] = next((
+            row.get("parameters") for row in configurations
+            if (row.get("model"), row.get("feature_set"), row.get("stage")) ==
+            (archive_name, feature_set, "Optimized")
+        ), None)
+    metrics["initial_cv"] = initial or None
     return metrics
+
+
+def _evaluation_archives():
+    return (
+        _read_visualizations(),
+        _load_csv_results(COMPARISON_DIR / "fold_results.csv"),
+        _read_json_safe(COMPARISON_DIR / "model_configurations.json") or [],
+    )
 
 
 def get_all_results(dataset_id: str | None = None) -> dict:
@@ -412,6 +234,8 @@ def get_all_results(dataset_id: str | None = None) -> dict:
     comparison_files = {}
     if COMPARISON_DIR.exists():
         for path in sorted(COMPARISON_DIR.glob("*.json")):
+            if path.name == "holdout_visualizations.json":
+                continue  # Curve points are served by the model detail endpoint.
             data = _read_json_safe(path)
             if data is not None:
                 comparison_files[path.name] = data
@@ -437,10 +261,11 @@ def get_models_comparison(feature_set: str | None = None, dataset_id: str | None
 
     target_sets = (feature_set,) if feature_set else SUPPORTED_FEATURE_SETS
     rows = []
+    archives = _evaluation_archives()
 
     for model_name in SUPPORTED_MODELS:
         for fset in target_sets:
-            metrics = _get_complete_model_metrics(model_name, fset)
+            metrics = _get_complete_model_metrics(model_name, fset, *archives)
             if metrics is not None:
                 rows.append({
                     "model": model_name,
@@ -457,6 +282,11 @@ def get_models_comparison(feature_set: str | None = None, dataset_id: str | None
                     "test_roc_auc": metrics.get("test_roc_auc"),
                 })
 
+    leaders = {}
+    for view in target_sets:
+        scored = [row for row in rows if row["feature_set"] == view and row["cv_f1_mean"] is not None]
+        scored.sort(key=lambda row: -row["cv_f1_mean"])
+        leaders[view] = [row for row in scored if row["cv_f1_mean"] == scored[0]["cv_f1_mean"]]
     cv_scored = [r for r in rows if r.get("cv_f1_mean") is not None]
     best_model = None
     if cv_scored:
@@ -470,6 +300,8 @@ def get_models_comparison(feature_set: str | None = None, dataset_id: str | None
         "selection_criterion": "cv_f1_mean",
         "comparison": rows,
         "best_model": best_model,
+        "leaders_by_feature_set": leaders,
+        "approved_assessment": {"model": "svm", "feature_set": "reduced"},
         "total_entries": len(rows),
     })
 
@@ -486,7 +318,8 @@ def get_model_detail(model_name: str, feature_set: str, dataset_id: str | None =
     if fset_key not in SUPPORTED_FEATURE_SETS:
         raise ValueError(f"Unknown feature_set '{feature_set}'. Supported: {list(SUPPORTED_FEATURE_SETS)}")
 
-    metrics = _get_complete_model_metrics(model_key, fset_key)
+    archives = _evaluation_archives()
+    metrics = _get_complete_model_metrics(model_key, fset_key, *archives)
     model_path = _find_saved_model_path(model_key, fset_key)
 
     if metrics is None and model_path is None:
@@ -494,10 +327,11 @@ def get_model_detail(model_name: str, feature_set: str, dataset_id: str | None =
             f"No saved results or model file found for '{model_key}' ({fset_key})."
         )
 
-    computed = _compute_model_eval_and_cv(model_key, fset_key, need_cv=False)
-    feature_importance = metrics.get("feature_importance") if metrics else None
-    if feature_importance is None:
-        feature_importance = computed["feature_importance"]
+    chart = archives[0].get(model_key, {}).get(fset_key, {})
+    feature_importance = chart.get("feature_importance")
+    if chart and (model_key, fset_key) == ("svm", "reduced"):
+        importance = _read_json_safe(COMPARISON_DIR / "svm_reduced_permutation_importance.json") or {}
+        feature_importance = importance.get("feature_importance")
 
     clean_metrics = {
         k: v for k, v in (metrics or {}).items() if k != "feature_importance"
@@ -509,8 +343,10 @@ def get_model_detail(model_name: str, feature_set: str, dataset_id: str | None =
         "display_name": MODEL_DISPLAY_NAMES.get(model_key, model_key),
         "feature_set": fset_key,
         "metrics": clean_metrics,
-        "confusion_matrix": computed["confusion_matrix"],
-        "roc_curves": computed["roc_curves"],
+        "evaluation_id": None,
+        "split_id": None,
+        "confusion_matrix": chart.get("confusion_matrix"),
+        "roc_curves": chart.get("roc_curves"),
         "feature_importance": feature_importance,
         "model_saved": model_path is not None,
     })

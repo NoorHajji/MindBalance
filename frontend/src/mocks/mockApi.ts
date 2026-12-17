@@ -102,7 +102,7 @@ export function handleMockRequest(endpoint: string, options: RequestInit = {}): 
 
   if (method === "POST" && pathname === "/predict") return predictResponse(options.body);
   if (method === "POST" && pathname === "/dataset/upload") {
-    return errorResponse(501, "mock_operation_unsupported", "CSV uploads are unavailable in mock mode.");
+    return errorResponse(410, "dataset_upload_disabled", "CSV uploads are disabled. Explore Data loads the project dataset.");
   }
   if (method === "GET") {
     if (pathname === "/health") return Response.json({ status: "ok" });

@@ -1,11 +1,10 @@
-"""Flask Blueprint for dataset retrieval, statistics, and CSV upload endpoints."""
+"""Flask Blueprint for dataset retrieval and statistics."""
 
 from flask import Blueprint, jsonify, request
 
 from backend.services.dataset_service import (
     get_dataset_info,
     get_dataset_statistics,
-    save_uploaded_dataset,
 )
 
 dataset_bp = Blueprint("dataset", __name__, url_prefix="/api/dataset")
@@ -40,12 +39,5 @@ def get_statistics():
 
 @dataset_bp.post("/upload")
 def upload_dataset():
-    """Validate and store an uploaded CSV dataset."""
-    file_storage = request.files.get("file") or request.files.get("dataset")
-    try:
-        result = save_uploaded_dataset(file_storage)
-        return jsonify(result), 201
-    except ValueError as exc:
-        return jsonify({"error": str(exc)}), 400
-    except Exception as exc:
-        return jsonify({"error": f"Failed to upload dataset: {exc}"}), 500
+    """Reject legacy public upload requests without parsing their contents."""
+    return jsonify({"error": "CSV uploads are disabled. Explore Data loads the project dataset."}), 410
