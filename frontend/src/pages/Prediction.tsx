@@ -135,8 +135,8 @@ export default function Prediction() {
 
   const validatePersonalInputs = () => {
     const age = Number(formData.age);
-    if (!Number.isInteger(age) || age < 12 || age > 90) {
-      setError('Please enter a whole-number age between 12 and 90.');
+    if (!Number.isInteger(age) || age < 1 || age > 120) {
+      setError('Please enter a whole-number age between 1 and 120.');
       return false;
     }
     if (!formData.gender || !formData.academicLevel) {
@@ -168,8 +168,8 @@ export default function Prediction() {
       return;
     }
     const sleep = Number(formData.sleepHours);
-    if (!formData.sleepHours.trim() || !Number.isFinite(sleep) || sleep < 1 || sleep > 16) {
-      setError('Please enter your sleep hours per night (1–16).');
+    if (!formData.sleepHours.trim() || !Number.isFinite(sleep) || sleep < 0 || sleep > 24) {
+      setError('Please enter your sleep hours per night (0–24).');
       return;
     }
 
@@ -424,8 +424,8 @@ export default function Prediction() {
                   </label>
                   <input
                     type="number"
-                    min={12}
-                    max={90}
+                    min={1}
+                    max={120}
                     className="pred-input"
                     placeholder="Enter your age"
                     value={formData.age}
@@ -563,8 +563,8 @@ export default function Prediction() {
                     <input
                       type="number"
                       step="0.5"
-                      min={1}
-                      max={16}
+                      min={0}
+                      max={24}
                       className="pred-input"
                       placeholder="Enter sleep hours"
                       value={formData.sleepHours}

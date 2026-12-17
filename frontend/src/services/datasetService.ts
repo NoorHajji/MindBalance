@@ -1,5 +1,5 @@
 import { apiRequest, ApiError, isMockApi } from "./api";
-import type { Dataset, DatasetResponse, DatasetStatistics, DatasetUploadResponse, NumericSummary } from "../types/api";
+import type { Dataset, DatasetResponse, DatasetStatistics, NumericSummary } from "../types/api";
 
 export const originalDatasetId = isMockApi ? "students_social_media_addiction" : "default";
 export const isOriginalDataset = (id?: string) =>
@@ -9,7 +9,7 @@ const queryFor = (id?: string) => id ? `?dataset_id=${encodeURIComponent(isOrigi
 
 type DatasetInfo = {
   active_dataset: string;
-  available_datasets: { id: string; name: string; source: "default" | "uploaded" }[];
+  available_datasets: { id: string; name: string; source: "default" }[];
   rows: number;
   column_names: string[];
   missing_values_by_column: Record<string, number>;
@@ -27,7 +27,7 @@ function normalizeDataset(info: DatasetInfo): Dataset {
   const metadata = info.available_datasets.find((entry) => entry.id === info.active_dataset);
   return {
     dataset_id: info.active_dataset,
-    source: info.active_dataset === originalDatasetId ? "original" : "upload",
+    source: "original",
     display_name: metadata?.name ?? info.active_dataset,
     row_count: info.rows,
     columns: info.column_names,
@@ -64,13 +64,4 @@ export async function getDatasetStatistics(datasetId?: string): Promise<DatasetS
     target_distribution: knownClasses.length ? Object.fromEntries(knownClasses.map(({ label, count }) =>
       [String(classIds.indexOf(label)), count])) : null,
   };
-}
-
-export async function uploadDataset(file: File): Promise<DatasetUploadResponse> {
-  const body = new FormData();
-  body.append("file", file);
-  const options = { method: "POST", body };
-  if (isMockApi) return apiRequest<DatasetUploadResponse>("/dataset/upload", options);
-  const { info, warnings } = await apiRequest<{ info: DatasetInfo; warnings?: string[] }>("/dataset/upload", options);
-  return { dataset: normalizeDataset(info), warnings: warnings ?? [] };
 }

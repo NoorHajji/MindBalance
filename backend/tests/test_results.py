@@ -38,6 +38,22 @@ def test_get_models_comparison_uses_cv_f1(client):
     assert data["best_model"] is not None
     max_cv_f1 = max(row["cv_f1_mean"] for row in data["comparison"] if row["cv_f1_mean"] is not None)
     assert data["best_model"]["cv_f1_mean"] == max_cv_f1
+    rf_reduced = next(row for row in data["comparison"]
+                      if row["model"] == "random_forest" and row["feature_set"] == "reduced")
+    assert rf_reduced["cv_accuracy_std"] is not None
+    assert "cv_accuracy_std" in rf_reduced["derived_cv_fields"]
+    assert "ddof=0" in rf_reduced["cv_sources"]["cv_accuracy_std"]
+
+
+def test_full_cv_results_agree_across_saved_metrics_and_folds(client):
+    response = client.get("/api/results/comparison?feature_set=full")
+    assert response.status_code == 200
+    by_model = {row["model"]: row for row in response.get_json()["comparison"]}
+    models = ("svm", "decision_tree", "random_forest", "xgboost")
+    for metric_name in ("cv_accuracy_mean", "cv_accuracy_std", "cv_f1_mean", "cv_f1_std"):
+        values = [by_model[model][metric_name] for model in models]
+        assert all(value is not None for value in values)
+        assert max(values) - min(values) <= 0.0001
 
 
 def test_random_forest_reduced_has_feature_importance(client):
@@ -62,6 +78,21 @@ def test_get_model_detail_svm_reduced(client):
     assert data["feature_set"] == "reduced"
     assert data["confusion_matrix"] is not None
     assert data["roc_curves"] is not None
+    assert len(data["feature_importance"]) == 6
+    assert data["feature_importance_method"] == "permutation_f1_macro_decrease_on_previously_examined_holdout"
+    assert data["holdout_previously_examined"] is True
+
+
+def test_results_requests_do_not_fit_pipelines(client, monkeypatch):
+    from sklearn.pipeline import Pipeline
+
+    def reject_fit(*args, **kwargs):
+        raise AssertionError("Results requests must not fit model pipelines.")
+
+    monkeypatch.setattr(Pipeline, "fit", reject_fit)
+    response = client.get("/api/results/comparison")
+    assert response.status_code == 200
+    assert all(row["cv_accuracy_mean"] is not None for row in response.get_json()["comparison"])
 
 
 def test_invalid_model_and_dataset_binding(client):

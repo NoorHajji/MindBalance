@@ -469,7 +469,7 @@
     text-align: center;
   }
 }
-/* Dataset loading and upload controls */
+/* Dataset loading and selection controls */
 .eda-dataset-controls {
   display: flex;
   flex-wrap: wrap;

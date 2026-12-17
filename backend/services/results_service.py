@@ -8,18 +8,13 @@ from pathlib import Path
 import joblib
 import numpy as np
 import pandas as pd
-from sklearn.base import clone
+from sklearn.inspection import permutation_importance
 from sklearn.metrics import (
-    accuracy_score,
     auc,
     confusion_matrix,
-    f1_score,
-    precision_score,
-    recall_score,
     roc_auc_score,
     roc_curve,
 )
-from sklearn.model_selection import cross_validate
 from sklearn.preprocessing import label_binarize
 
 from backend.preprocessing import CLASS_NAMES, prepare_shared_data, shared_partition
@@ -141,9 +136,13 @@ def _extract_view_metrics(model_name: str, raw_data, feature_set: str) -> dict |
 
     cv_acc_mean = _pick_metric(
         tuning_cv, "tuned_cv_accuracy_mean", "cv_accuracy_mean", "accuracy_mean"
-    ) or _pick_metric(baseline_cv, "cv_accuracy_mean", "accuracy_mean") or _pick_metric(
-        view_block, "cv_accuracy", "CV Accuracy"
     )
+    if cv_acc_mean is None:
+        cv_acc_mean = _pick_metric(baseline_cv, "cv_accuracy_mean", "accuracy_mean")
+    if cv_acc_mean is None:
+        cv_acc_mean = _pick_metric(
+            view_block, "cv_accuracy", "CV Accuracy"
+        )
 
     cv_acc_std = _pick_metric(
         tuning_cv, "tuned_cv_accuracy_std", "cv_accuracy_std", "accuracy_std"
@@ -151,9 +150,13 @@ def _extract_view_metrics(model_name: str, raw_data, feature_set: str) -> dict |
 
     cv_f1_mean = _pick_metric(
         tuning_cv, "tuned_cv_f1_macro_mean", "cv_f1_macro_mean", "cv_macro_f1", "cv_f1_mean", "f1_mean"
-    ) or _pick_metric(baseline_cv, "cv_f1_macro_mean", "cv_macro_f1", "cv_f1_mean", "f1_mean") or _pick_metric(
-        view_block, "cv_macro_f1", "cv_f1", "CV F1"
     )
+    if cv_f1_mean is None:
+        cv_f1_mean = _pick_metric(baseline_cv, "cv_f1_macro_mean", "cv_macro_f1", "cv_f1_mean", "f1_mean")
+    if cv_f1_mean is None:
+        cv_f1_mean = _pick_metric(
+            view_block, "cv_macro_f1", "cv_f1", "CV F1"
+        )
 
     cv_f1_std = _pick_metric(
         tuning_cv, "tuned_cv_f1_macro_std", "cv_f1_macro_std", "cv_f1_std", "f1_std"
@@ -181,10 +184,18 @@ def _extract_view_metrics(model_name: str, raw_data, feature_set: str) -> dict |
         ),
         "best_params": tuning_cv.get("best_params") or view_block.get("best_params"),
         "feature_importance": view_block.get("feature_importance"),
+        "cv_sources": {},
+        "derived_cv_fields": [],
+        "cv_std_convention": "population (ddof=0)",
     }
 
 
 def _load_decision_tree_metrics(feature_set: str) -> dict | None:
+    raw_json = _read_json_safe(RESULTS_DIR / "decision_tree_metrics.json")
+    if raw_json is not None:
+        metrics = _extract_view_metrics("decision_tree", raw_json, feature_set)
+        if metrics is not None:
+            return metrics
     rows = _load_csv_results(RESULTS_DIR / "decision_tree_results.csv")
     if not rows:
         return None
@@ -212,6 +223,9 @@ def _load_decision_tree_metrics(feature_set: str) -> dict | None:
         "test_roc_auc": None,
         "best_params": None,
         "feature_importance": None,
+        "cv_sources": {},
+        "derived_cv_fields": [],
+        "cv_std_convention": "population (ddof=0)",
     }
 
 
@@ -244,11 +258,10 @@ def _unwrap_pipeline_parts(loaded_obj):
 
 
 @lru_cache(maxsize=16)
-def _compute_model_eval_and_cv(model_name: str, feature_set: str, need_cv: bool = False) -> dict:
-    """Compute test metrics, confusion matrix, ROC curves, feature importance, and optional CV."""
+def _compute_model_eval_and_cv(model_name: str, feature_set: str) -> dict:
+    """Use saved pipelines for holdout visualizations and post-hoc importance only."""
     empty_payload = {
         "test_metrics": {},
-        "cv_metrics": {},
         "confusion_matrix": None,
         "roc_curves": None,
         "feature_importance": None,
@@ -266,21 +279,14 @@ def _compute_model_eval_and_cv(model_name: str, feature_set: str, need_cv: bool 
 
     df = pd.read_csv(RAW_DATASET_PATH)
     features, y, groups = prepare_shared_data(df)
-    train_idx, test_idx, folds = shared_partition(y, groups)
+    _, test_idx, _ = shared_partition(y, groups)
 
-    X_train = features[feature_set].iloc[train_idx]
-    y_train = y.iloc[train_idx]
     X_test = features[feature_set].iloc[test_idx]
     y_test = y.iloc[test_idx]
     class_labels = [CLASS_NAMES[i] for i in sorted(CLASS_NAMES)]
 
     y_pred = pipeline.predict(X_test)
-    test_metrics = {
-        "test_accuracy": round(float(accuracy_score(y_test, y_pred)), 4),
-        "test_precision": round(float(precision_score(y_test, y_pred, average="macro", zero_division=0)), 4),
-        "test_recall": round(float(recall_score(y_test, y_pred, average="macro", zero_division=0)), 4),
-        "test_f1": round(float(f1_score(y_test, y_pred, average="macro", zero_division=0)), 4),
-    }
+    test_metrics = {}
 
     cm = confusion_matrix(y_test, y_pred, labels=sorted(CLASS_NAMES))
     cm_payload = {"labels": class_labels, "matrix": cm.tolist()}
@@ -299,7 +305,6 @@ def _compute_model_eval_and_cv(model_name: str, feature_set: str, need_cv: bool 
                 "auc": round(float(auc(fpr, tpr)), 4),
             })
         macro_auc = float(roc_auc_score(y_test, y_proba, multi_class="ovr", average="macro"))
-        test_metrics["test_roc_auc"] = round(macro_auc, 4)
         roc_payload = {"macro_auc": round(macro_auc, 4), "curves": curves}
 
     importance_payload = None
@@ -315,7 +320,9 @@ def _compute_model_eval_and_cv(model_name: str, feature_set: str, need_cv: bool 
         coef = np.asarray(estimator.coef_, dtype=float)
         importances = np.mean(np.abs(coef), axis=0) if coef.ndim > 1 else np.abs(coef)
 
+    importance_method = None
     if importances is not None and len(importances) == len(feature_names):
+        importance_method = "saved_pipeline_feature_importance"
         importance_payload = sorted(
             [
                 {"feature": str(name), "importance": round(float(score), 5)}
@@ -324,35 +331,57 @@ def _compute_model_eval_and_cv(model_name: str, feature_set: str, need_cv: bool 
             key=lambda item: item["importance"],
             reverse=True,
         )
-
-    cv_metrics = {}
-    if need_cv:
-        cv_scores = cross_validate(
-            clone(pipeline),
-            X_train,
-            y_train,
-            cv=folds,
-            scoring={"accuracy": "accuracy", "f1_macro": "f1_macro"},
-            n_jobs=-1,
+    elif model_name == "svm" and feature_set == "reduced":
+        perm = permutation_importance(
+            pipeline, X_test, y_test, scoring="f1_macro", n_repeats=15,
+            random_state=42, n_jobs=-1,
         )
-        cv_metrics = {
-            "cv_accuracy_mean": round(float(cv_scores["test_accuracy"].mean()), 4),
-            "cv_accuracy_std": round(float(cv_scores["test_accuracy"].std()), 4),
-            "cv_f1_mean": round(float(cv_scores["test_f1_macro"].mean()), 4),
-            "cv_f1_std": round(float(cv_scores["test_f1_macro"].std()), 4),
-        }
+        importance_method = "permutation_f1_macro_decrease_on_previously_examined_holdout"
+        importance_payload = sorted([
+            {"feature": str(name), "importance": round(float(value), 7)}
+            for name, value in zip(X_test.columns, perm.importances_mean)
+        ], key=lambda item: item["importance"], reverse=True)
 
     return sanitize_for_json({
         "test_metrics": test_metrics,
-        "cv_metrics": cv_metrics,
         "confusion_matrix": cm_payload,
         "roc_curves": roc_payload,
         "feature_importance": importance_payload,
+        "feature_importance_method": importance_method,
+        "holdout_previously_examined": True,
+        "holdout_note": "Post-hoc importance uses the original saved holdout, which was previously examined during model evaluation.",
     })
 
 
+def _fold_cv_summary(model_name: str, feature_set: str) -> dict:
+    """Derive missing summaries only from all five saved optimized fold rows."""
+    rows = _load_csv_results(COMPARISON_DIR / "fold_results.csv")
+    matched = [row for row in rows
+        if str(row.get("Model", "")).strip().lower() == MODEL_DISPLAY_NAMES[model_name].lower()
+        and str(row.get("Feature Set", "")).strip().lower() == feature_set
+        and str(row.get("Stage", "")).strip().lower() == "optimized"]
+    if len(matched) != 5:
+        return {}
+    try:
+        folds = {int(row["Fold"]) for row in matched}
+        if folds != {1, 2, 3, 4, 5}:
+            return {}
+        values = {key: np.asarray([float(row[column]) for row in matched], dtype=float)
+                  for key, column in (("accuracy", "Accuracy"), ("f1", "F1"))}
+        if any(not np.isfinite(array).all() for array in values.values()):
+            return {}
+        return {
+            "cv_accuracy_mean": round(float(values["accuracy"].mean()), 4),
+            "cv_accuracy_std": round(float(values["accuracy"].std(ddof=0)), 4),
+            "cv_f1_mean": round(float(values["f1"].mean()), 4),
+            "cv_f1_std": round(float(values["f1"].std(ddof=0)), 4),
+        }
+    except (KeyError, TypeError, ValueError):
+        return {}
+
+
 def _resolve_and_validate_dataset_binding(dataset_id: str | None) -> dict:
-    """Bind results endpoints to the verified dataset and reject mismatched custom uploads."""
+    """Bind precomputed evaluations to the verified original project dataset."""
     resolved_id, path = resolve_dataset_path(dataset_id)
     if resolved_id != DEFAULT_DATASET_ID:
         raise ValueError(
@@ -363,7 +392,7 @@ def _resolve_and_validate_dataset_binding(dataset_id: str | None) -> dict:
 
 
 def _get_complete_model_metrics(model_name: str, feature_set: str) -> dict | None:
-    """Load stored metrics for a model/view and fill any missing CV/Test metrics from saved model."""
+    """Load saved metrics; derive missing CV summaries only from saved fold records."""
     metrics = None
     if model_name == "decision_tree":
         metrics = _load_decision_tree_metrics(feature_set)
@@ -380,15 +409,18 @@ def _get_complete_model_metrics(model_name: str, feature_set: str) -> dict | Non
     if metrics is None:
         metrics = {}
 
-    need_cv = metrics.get("cv_f1_mean") is None or metrics.get("cv_accuracy_mean") is None
-    computed = _compute_model_eval_and_cv(model_name, feature_set, need_cv=need_cv)
-
-    for key, val in computed["cv_metrics"].items():
+    metrics.setdefault("cv_sources", {})
+    metrics.setdefault("derived_cv_fields", [])
+    metrics.setdefault("cv_std_convention", "population (ddof=0)")
+    saved_metrics = dict(metrics)
+    fold_metrics = _fold_cv_summary(model_name, feature_set)
+    for key, val in fold_metrics.items():
         if metrics.get(key) is None:
             metrics[key] = val
-    for key, val in computed["test_metrics"].items():
-        if metrics.get(key) is None:
-            metrics[key] = val
+            metrics["cv_sources"][key] = "derived from results/comparison/fold_results.csv (Optimized, five folds; population SD ddof=0)"
+            metrics["derived_cv_fields"].append(key)
+        elif saved_metrics[key] is not None:
+            metrics["cv_sources"].setdefault(key, "saved evaluation metrics")
 
     return metrics
 
@@ -450,6 +482,9 @@ def get_models_comparison(feature_set: str | None = None, dataset_id: str | None
                     "cv_accuracy_std": metrics.get("cv_accuracy_std"),
                     "cv_f1_mean": metrics.get("cv_f1_mean"),
                     "cv_f1_std": metrics.get("cv_f1_std"),
+                    "cv_sources": metrics.get("cv_sources", {}),
+                    "derived_cv_fields": metrics.get("derived_cv_fields", []),
+                    "cv_std_convention": metrics.get("cv_std_convention", "population (ddof=0)"),
                     "test_accuracy": metrics.get("test_accuracy"),
                     "test_precision": metrics.get("test_precision"),
                     "test_recall": metrics.get("test_recall"),
@@ -494,7 +529,7 @@ def get_model_detail(model_name: str, feature_set: str, dataset_id: str | None =
             f"No saved results or model file found for '{model_key}' ({fset_key})."
         )
 
-    computed = _compute_model_eval_and_cv(model_key, fset_key, need_cv=False)
+    computed = _compute_model_eval_and_cv(model_key, fset_key)
     feature_importance = metrics.get("feature_importance") if metrics else None
     if feature_importance is None:
         feature_importance = computed["feature_importance"]
@@ -512,5 +547,8 @@ def get_model_detail(model_name: str, feature_set: str, dataset_id: str | None =
         "confusion_matrix": computed["confusion_matrix"],
         "roc_curves": computed["roc_curves"],
         "feature_importance": feature_importance,
+        "feature_importance_method": computed.get("feature_importance_method"),
+        "holdout_previously_examined": computed.get("holdout_previously_examined", True),
+        "holdout_note": computed.get("holdout_note"),
         "model_saved": model_path is not None,
     })

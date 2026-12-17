@@ -101,9 +101,6 @@ export function handleMockRequest(endpoint: string, options: RequestInit = {}): 
   const featureSet = searchParams.get("feature_set");
 
   if (method === "POST" && pathname === "/predict") return predictResponse(options.body);
-  if (method === "POST" && pathname === "/dataset/upload") {
-    return errorResponse(501, "mock_operation_unsupported", "CSV uploads are unavailable in mock mode.");
-  }
   if (method === "GET") {
     if (pathname === "/health") return Response.json({ status: "ok" });
     if (pathname === "/models") return Response.json(mockModels);
