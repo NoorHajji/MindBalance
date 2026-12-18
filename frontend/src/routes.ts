@@ -8,6 +8,7 @@ import Prediction from './pages/Prediction';
 import PredictionResult from './pages/PredictionResult';
 import PredictionAnalysisPage from './pages/PredictionAnalysisPage';
 import AboutUs from './pages/AboutUs';
+import Login from './pages/Login';
 
 type AppRoute = {
   path: string;
@@ -27,4 +28,5 @@ export const routes: AppRoute[] = [
   { path: '/prediction-result', Page: PredictionResult },
   { path: '/prediction-analysis', Page: PredictionAnalysisPage },
   { path: '/about', label: 'About Us', Page: AboutUs },
+  { path: '/login', label: 'Log in', Page: Login },
 ];

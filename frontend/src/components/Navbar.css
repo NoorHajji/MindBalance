@@ -91,6 +91,13 @@
   transition: background-color 160ms ease, color 160ms ease;
 }
 
+.mb-nav-session {
+  border: 0;
+  background: transparent;
+  cursor: pointer;
+  font-family: inherit;
+}
+
 .mb-nav-link:hover,
 .mb-nav-link.mb-nav-active {
   background: #eadcf8;

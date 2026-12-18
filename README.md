@@ -41,6 +41,8 @@ npm run dev
 
 Open the local address printed by Vite (normally `http://localhost:5173`). The frontend uses the live Flask API by default. Set `VITE_API_BASE_URL` in `frontend/.env.local` only when the API is hosted elsewhere; `VITE_USE_MOCK_API` should remain `false` for live predictions.
 
+The Log in page supports account creation and sign-in. Accounts are stored in the ignored Flask `instance/users.sqlite3` file, and passwords are saved as one-way hashes. For a stable session key across backend restarts, set `MINDBALANCE_SECRET_KEY` in the backend environment before starting Flask. Set `MINDBALANCE_AUTH_DATABASE` to choose another local SQLite file path.
+
 ## Tests and production build
 
 From the repository root, run backend tests using the project environment:

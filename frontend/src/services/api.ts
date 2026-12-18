@@ -48,6 +48,7 @@ export async function apiRequest<T>(
       response = await fetch(`${API_BASE_URL}${endpoint}`, {
         ...options,
         headers,
+        credentials: "include",
       });
     } catch {
       throw new ApiError(

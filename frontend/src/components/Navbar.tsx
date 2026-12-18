@@ -1,6 +1,8 @@
 
-import { useEffect, useState, type ReactNode } from 'react';
+import { useCallback, useEffect, useState, type ReactNode } from 'react';
 import { Link, NavLink, useLocation, useMatch } from 'react-router-dom';
+import { ApiError, isMockApi } from '../services/api';
+import { getCurrentUser, logout, type AuthUser } from '../services/authService';
 import './Navbar.css';
 
 const navigation = [
@@ -9,9 +11,10 @@ const navigation = [
   { label: 'Model Results', path: '/evaluation', icon: 'layers' },
   { label: 'Prediction', path: '/prediction-result', icon: 'sparkles' },
   { label: 'About Us', path: '/about', icon: 'people' },
+  { label: 'Log in', path: '/login', icon: 'user' },
 ] as const;
 
-type NavIconName = 'home' | 'chart' | 'layers' | 'sparkles' | 'people' | 'moon' | 'sun' | 'brain';
+type NavIconName = 'home' | 'chart' | 'layers' | 'sparkles' | 'people' | 'user' | 'moon' | 'sun' | 'brain';
 
 function NavIcon({ name }: { name: NavIconName }) {
   const paths: Record<NavIconName, ReactNode> = {
@@ -44,6 +47,12 @@ function NavIcon({ name }: { name: NavIconName }) {
         <circle cx="9" cy="7" r="4" />
         <path d="M2 21v-3a5 5 0 0 1 5-5h4a5 5 0 0 1 5 5v3H2" />
         <path d="M17 3a4 4 0 0 1 0 8m2 3a5 5 0 0 1 3 5v2" />
+      </>
+    ),
+    user: (
+      <>
+        <circle cx="12" cy="8" r="4" />
+        <path d="M4 21a8 8 0 0 1 16 0" />
       </>
     ),
     moon: (
@@ -84,6 +93,7 @@ function NavIcon({ name }: { name: NavIconName }) {
 export default function Navbar() {
   const { state } = useLocation();
   const analysisActive = useMatch('/prediction-analysis') !== null;
+  const [currentUser, setCurrentUser] = useState<AuthUser | null>(null);
   const [isDark, setIsDark] = useState(() => {
     return localStorage.getItem('mindbalance-theme') === 'dark';
   });
@@ -95,6 +105,33 @@ export default function Navbar() {
 
     localStorage.setItem('mindbalance-theme', theme);
   }, [isDark]);
+
+  const refreshUser = useCallback(async () => {
+    if (isMockApi) return;
+    try {
+      const response = await getCurrentUser();
+      setCurrentUser(response.user);
+    } catch (error) {
+      if (error instanceof ApiError) setCurrentUser(null);
+    }
+  }, []);
+
+  useEffect(() => {
+    void refreshUser();
+    window.addEventListener('mindbalance-auth-change', refreshUser);
+    return () => window.removeEventListener('mindbalance-auth-change', refreshUser);
+  }, [refreshUser]);
+
+  async function handleLogout() {
+    try {
+      await logout();
+    } catch {
+      // Refresh the session state below in case the API is temporarily unavailable.
+    } finally {
+      setCurrentUser(null);
+      window.dispatchEvent(new Event('mindbalance-auth-change'));
+    }
+  }
 
   return (
     <header className="mb-navbar">
@@ -118,7 +155,7 @@ export default function Navbar() {
         className="mb-navigation"
         aria-label="Main navigation"
       >
-        {navigation.map((item) => item.path === '/prediction-result' && analysisActive ? (
+        {navigation.filter((item) => !currentUser || item.path !== '/login').map((item) => item.path === '/prediction-result' && analysisActive ? (
           <Link key={item.path} to={item.path} state={state} className="mb-nav-link mb-nav-active" aria-current="location">
             <NavIcon name={item.icon} />
             <span>{item.label}</span>
@@ -138,6 +175,17 @@ export default function Navbar() {
             <span>{item.label}</span>
           </NavLink>
         ))}
+        {currentUser && (
+          <button
+            className="mb-nav-link mb-nav-session"
+            type="button"
+            onClick={() => void handleLogout()}
+            title={`Signed in as ${currentUser.email}`}
+          >
+            <NavIcon name="user" />
+            <span>Sign out</span>
+          </button>
+        )}
       </nav>
 
       <button

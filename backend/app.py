@@ -1,9 +1,14 @@
 """Main Flask application factory and entry point for MindBalance."""
 
+import os
+import secrets
+from pathlib import Path
+
 from flask import Flask, jsonify
 from flask_cors import CORS
 
 from backend.config import CORS_ORIGINS
+from backend.routes.auth_routes import auth_bp
 from backend.routes.dataset_routes import dataset_bp
 from backend.routes.model_routes import model_bp
 from backend.routes.prediction_routes import prediction_bp
@@ -12,7 +17,18 @@ from backend.routes.results_routes import results_bp
 
 def create_app():
     app = Flask(__name__)
-    CORS(app, resources={r'/api/*': {'origins': CORS_ORIGINS}})
+    app.config.update(
+        SECRET_KEY=os.environ.get('MINDBALANCE_SECRET_KEY') or secrets.token_hex(32),
+        AUTH_DATABASE_PATH=os.environ.get(
+            'MINDBALANCE_AUTH_DATABASE',
+            str(Path(app.instance_path) / 'users.sqlite3'),
+        ),
+        SESSION_COOKIE_HTTPONLY=True,
+        SESSION_COOKIE_SAMESITE='Lax',
+    )
+    CORS(app, resources={r'/api/*': {'origins': CORS_ORIGINS}}, supports_credentials=True)
+
+    app.register_blueprint(auth_bp)
 
     # Register Rama's Prediction & Model Management blueprints
     app.register_blueprint(model_bp)
@@ -37,4 +53,3 @@ app = create_app()
 
 if __name__ == '__main__':
     app.run(host='127.0.0.1', port=5000, debug=True)
-    
