@@ -17,6 +17,22 @@ from backend.routes.prediction_routes import prediction_bp
 from backend.routes.results_routes import results_bp
 
 
+def _cors_origins():
+    configured = os.environ.get('MINDBALANCE_CORS_ORIGINS', '')
+    if configured.strip():
+        origins = [origin.strip().rstrip('/') for origin in configured.split(',') if origin.strip()]
+        if origins:
+            return origins
+    return CORS_ORIGINS
+
+
+def _env_flag(name, default=False):
+    value = os.environ.get(name)
+    if value is None:
+        return default
+    return value.strip().lower() in {'1', 'true', 'yes', 'on'}
+
+
 def create_app():
     app = Flask(__name__)
     app.config.update(
@@ -26,9 +42,10 @@ def create_app():
             str(Path(app.instance_path) / 'users.sqlite3'),
         ),
         SESSION_COOKIE_HTTPONLY=True,
-        SESSION_COOKIE_SAMESITE='Lax',
+        SESSION_COOKIE_SECURE=_env_flag('MINDBALANCE_COOKIE_SECURE'),
+        SESSION_COOKIE_SAMESITE=os.environ.get('MINDBALANCE_SESSION_SAMESITE', 'Lax'),
     )
-    CORS(app, resources={r'/api/*': {'origins': CORS_ORIGINS}}, supports_credentials=True)
+    CORS(app, resources={r'/api/*': {'origins': _cors_origins()}}, supports_credentials=True)
 
     app.register_blueprint(auth_bp)
 
@@ -76,4 +93,8 @@ def create_app():
 app = create_app()
 
 if __name__ == '__main__':
-    app.run(host='127.0.0.1', port=5000, debug=True)
+    app.run(
+        host=os.environ.get('HOST', '127.0.0.1'),
+        port=int(os.environ.get('PORT', '5000')),
+        debug=_env_flag('FLASK_DEBUG'),
+    )

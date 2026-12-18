@@ -1,0 +1,40 @@
+services:
+  - type: web
+    name: mindbalance-api
+    runtime: python
+    plan: free
+    branch: main
+    buildCommand: pip install -r requirements.txt
+    startCommand: gunicorn --workers 1 --bind 0.0.0.0:$PORT backend.app:app
+    healthCheckPath: /api/health
+    envVars:
+      - key: PYTHON_VERSION
+        value: "3.14.10"
+      - key: MINDBALANCE_SECRET_KEY
+        generateValue: true
+      - key: MINDBALANCE_COOKIE_SECURE
+        value: "true"
+      - key: MINDBALANCE_SESSION_SAMESITE
+        value: "None"
+
+  - type: web
+    name: mindbalance-frontend
+    runtime: static
+    branch: main
+    rootDir: frontend
+    buildCommand: npm ci && npm run build
+    staticPublishPath: dist
+    envVars:
+      - key: NODE_VERSION
+        value: "24.24.0"
+      - key: VITE_API_BASE_URL
+        fromService:
+          type: web
+          name: mindbalance-api
+          envVarKey: RENDER_EXTERNAL_URL
+      - key: VITE_USE_MOCK_API
+        value: "false"
+    routes:
+      - type: rewrite
+        source: /*
+        destination: /index.html

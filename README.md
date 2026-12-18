@@ -65,3 +65,13 @@ The build script runs TypeScript checking before Vite builds the frontend. Previ
 The application selects and explores `data/raw/students_social_media_addiction.csv`; public CSV uploads are disabled. The original data is required and is not replaced by the application. Trained pipelines and evaluation outputs are checked into `backend/models/` and `results/`. Results requests read saved metrics, folds, holdout visualizations, and SVM Reduced permutation importance; they do not load or score model pipelines. The permutation values were produced from the existing fitted pipeline on the original holdout, which was previously examined, so they are a post-hoc explanation.
 
 See [API_CONTRACT.md](docs/API_CONTRACT.md), [PROJECT_STRUCTURE.md](docs/PROJECT_STRUCTURE.md), and [TEST_PLAN.md](docs/TEST_PLAN.md) for implementation details.
+
+## Deploy to Render
+
+`render.yaml` defines a Free Flask web service and a free Vite static site on the `main` branch. The API installs `requirements.txt`, serves through Gunicorn with one worker, checks `/api/health`, and generates its own session secret. The frontend runs `npm ci && npm run build`, publishes `frontend/dist`, uses the API URL supplied by Render, and disables mock mode. The frontend adds `/api` to the configured API origin if needed. A rewrite sends frontend routes to `index.html` for React Router.
+
+To deploy, connect this GitHub repository to Render as a Blueprint and review that both services use the Free plan before creating them. After Render assigns the frontend URL, set `MINDBALANCE_CORS_ORIGINS` on the API service to that exact HTTPS origin (for example, `https://your-frontend.onrender.com`) and redeploy the API. This is a one-time step because the API's CORS policy is intentionally limited to the deployed frontend and local development origins.
+
+Render generates `MINDBALANCE_SECRET_KEY` for the API and sets `MINDBALANCE_COOKIE_SECURE=true` plus `MINDBALANCE_SESSION_SAMESITE=None` for HTTPS sessions. Set `MINDBALANCE_CORS_ORIGINS` to the frontend origin after the first services are created. Render supplies the API origin as `VITE_API_BASE_URL` during the frontend build; `VITE_USE_MOCK_API=false` ensures requests use the real API. Locally, the CORS defaults still allow the documented localhost origins and the API client defaults to `http://localhost:5000/api`.
+
+The Free API service can sleep after 15 minutes without traffic, so the first request may take about a minute to wake it. Its local filesystem is temporary; the bundled dataset, trained pipelines, and evaluation artifacts are restored from Git on deploy, while locally created account records may disappear after a restart or spin-down. The application does not save personal assessment inputs.
