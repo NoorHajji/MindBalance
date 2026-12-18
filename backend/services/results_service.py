@@ -30,6 +30,14 @@ MODEL_DISPLAY_NAMES = {
 }
 
 
+class ResultsValidationError(ValueError):
+    """Invalid request for saved evaluation results."""
+
+
+class ResultsNotFoundError(FileNotFoundError):
+    """No saved evaluation artifacts match the request."""
+
+
 def sanitize_for_json(value):
     """Recursively convert NaN/Inf and NumPy scalars into JSON-safe Python values (None for NaN)."""
     if value is None:
@@ -177,7 +185,7 @@ def _resolve_and_validate_dataset_binding(dataset_id: str | None) -> dict:
     """Bind results endpoints to the verified dataset and reject mismatched custom uploads."""
     resolved_id, path = resolve_dataset_path(dataset_id)
     if resolved_id != DEFAULT_DATASET_ID:
-        raise ValueError(
+        raise ResultsValidationError(
             f"Precomputed model evaluation results are bound to '{DEFAULT_DATASET_ID}' "
             f"({RAW_DATASET_PATH.name}), not '{resolved_id}'."
         )
@@ -257,7 +265,7 @@ def get_models_comparison(feature_set: str | None = None, dataset_id: str | None
     dataset_meta = _resolve_and_validate_dataset_binding(dataset_id)
 
     if feature_set and feature_set not in SUPPORTED_FEATURE_SETS:
-        raise ValueError(f"Invalid feature_set '{feature_set}'. Choose from {SUPPORTED_FEATURE_SETS}.")
+        raise ResultsValidationError(f"Invalid feature_set '{feature_set}'. Choose from {SUPPORTED_FEATURE_SETS}.")
 
     target_sets = (feature_set,) if feature_set else SUPPORTED_FEATURE_SETS
     rows = []
@@ -314,16 +322,16 @@ def get_model_detail(model_name: str, feature_set: str, dataset_id: str | None =
     fset_key = feature_set.strip().lower()
 
     if model_key not in SUPPORTED_MODELS:
-        raise ValueError(f"Unknown model '{model_name}'. Supported models: {list(SUPPORTED_MODELS)}")
+        raise ResultsValidationError(f"Unknown model '{model_name}'. Supported models: {list(SUPPORTED_MODELS)}")
     if fset_key not in SUPPORTED_FEATURE_SETS:
-        raise ValueError(f"Unknown feature_set '{feature_set}'. Supported: {list(SUPPORTED_FEATURE_SETS)}")
+        raise ResultsValidationError(f"Unknown feature_set '{feature_set}'. Supported: {list(SUPPORTED_FEATURE_SETS)}")
 
     archives = _evaluation_archives()
     metrics = _get_complete_model_metrics(model_key, fset_key, *archives)
     model_path = _find_saved_model_path(model_key, fset_key)
 
     if metrics is None and model_path is None:
-        raise FileNotFoundError(
+        raise ResultsNotFoundError(
             f"No saved results or model file found for '{model_key}' ({fset_key})."
         )
 

@@ -77,7 +77,7 @@ export interface PredictionResponse {
   dataset_id: string | null;
   class_id: ClassId;
   label: ClassLabel;
-  probabilities: Probability[];
+  probabilities: Probability[] | null;
   is_mock?: boolean;
   model_name?: string;
   inputs?: { label: string; value: string }[];

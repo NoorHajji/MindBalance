@@ -2,7 +2,10 @@
 
 from flask import Blueprint, jsonify, request
 
+from backend.services.dataset_service import DatasetNotFoundError
 from backend.services.results_service import (
+    ResultsNotFoundError,
+    ResultsValidationError,
     get_all_results,
     get_model_detail,
     get_models_comparison,
@@ -18,12 +21,10 @@ def list_results():
     try:
         data = get_all_results(dataset_id=dataset_id)
         return jsonify(data), 200
-    except FileNotFoundError as exc:
+    except (DatasetNotFoundError, ResultsNotFoundError) as exc:
         return jsonify({"error": str(exc)}), 404
-    except ValueError as exc:
+    except ResultsValidationError as exc:
         return jsonify({"error": str(exc)}), 400
-    except Exception as exc:
-        return jsonify({"error": f"Failed to load results: {exc}"}), 500
 
 
 @results_bp.get("/comparison")
@@ -34,12 +35,10 @@ def compare_models():
     try:
         data = get_models_comparison(feature_set=feature_set, dataset_id=dataset_id)
         return jsonify(data), 200
-    except FileNotFoundError as exc:
+    except (DatasetNotFoundError, ResultsNotFoundError) as exc:
         return jsonify({"error": str(exc)}), 404
-    except ValueError as exc:
+    except ResultsValidationError as exc:
         return jsonify({"error": str(exc)}), 400
-    except Exception as exc:
-        return jsonify({"error": f"Failed to build model comparison: {exc}"}), 500
 
 
 @results_bp.get("/<string:model>/<string:feature_set>")
@@ -49,9 +48,7 @@ def model_details(model: str, feature_set: str):
     try:
         data = get_model_detail(model_name=model, feature_set=feature_set, dataset_id=dataset_id)
         return jsonify(data), 200
-    except ValueError as exc:
+    except ResultsValidationError as exc:
         return jsonify({"error": str(exc)}), 400
-    except FileNotFoundError as exc:
+    except (DatasetNotFoundError, ResultsNotFoundError) as exc:
         return jsonify({"error": str(exc)}), 404
-    except Exception as exc:
-        return jsonify({"error": f"Failed to load model results: {exc}"}), 500

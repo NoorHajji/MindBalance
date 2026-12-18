@@ -10,7 +10,7 @@ type FlaskPrediction = {
   feature_set: PredictionResponse["feature_set"];
   class_id: ClassId;
   level: ClassLabel;
-  probabilities?: { label: ClassLabel; probability: number }[];
+  probabilities?: { label: ClassLabel; probability: number }[] | null;
   modelName?: string;
   inputs?: PredictionResponse["inputs"];
   recommendations?: string[];
@@ -28,24 +28,25 @@ export async function predict(data: PredictionRequest): Promise<PredictionRespon
       !classLabels[response.class_id] || classLabels[response.class_id] !== response.level) {
     throw new ApiError("The backend returned an unexpected prediction.", 502, "invalid_prediction");
   }
-  const scores = new Map(response.probabilities?.map(({ label, probability }) => [label, probability]));
-  const probabilities = classLabels.flatMap((label, id) => {
-    const probability = scores.get(label);
-    return probability !== undefined && Number.isFinite(probability) && probability >= 0 && probability <= 1
-      ? [{ label, class_id: id as ClassId, probability }] : [];
-  });
-  // Verified SVM Reduced exposes predict_proba. Flask rounding can yield a one-hot result.
-  const isApprovedPipeline = response.model === approvedModel.model && response.feature_set === approvedModel.feature_set;
-  const hasScores = probabilities.length === classLabels.length &&
-    Math.abs(probabilities.reduce((sum, item) => sum + item.probability, 0) - 1) <= 0.001 &&
-    (isApprovedPipeline || probabilities.filter(({ probability }) => probability > 0).length > 1);
+  const scores = response.probabilities;
+  const validScores = Array.isArray(scores) && scores.length === classLabels.length &&
+    scores.every((item) => item && classLabels.includes(item.label) &&
+      Number.isFinite(item.probability) && item.probability >= 0 && item.probability <= 1) &&
+    new Set(scores.map(({ label }) => label)).size === classLabels.length &&
+    Math.abs(scores.reduce((sum, item) => sum + item.probability, 0) - 1) <= 0.001;
+  const probabilities = validScores
+    ? classLabels.map((label, id) => ({
+        label, class_id: id as ClassId,
+        probability: scores.find((item) => item.label === label)!.probability,
+      }))
+    : null;
   return {
     model: response.model,
     feature_set: response.feature_set,
     dataset_id: null,
     class_id: response.class_id,
     label: response.level,
-    probabilities: hasScores ? probabilities : [],
+    probabilities,
     model_name: response.modelName,
     inputs: response.inputs,
     recommendations: response.recommendations,

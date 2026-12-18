@@ -3,6 +3,7 @@
 from flask import Blueprint, jsonify, request
 
 from backend.services.dataset_service import (
+    DatasetNotFoundError,
     get_dataset_info,
     get_dataset_statistics,
 )
@@ -18,10 +19,8 @@ def get_dataset():
     try:
         data = get_dataset_info(dataset_id=dataset_id, preview_rows=preview_rows)
         return jsonify(data), 200
-    except FileNotFoundError as exc:
+    except DatasetNotFoundError as exc:
         return jsonify({"error": str(exc)}), 404
-    except Exception as exc:
-        return jsonify({"error": f"Failed to load dataset: {exc}"}), 500
 
 
 @dataset_bp.get("/statistics")
@@ -31,10 +30,8 @@ def get_statistics():
     try:
         stats = get_dataset_statistics(dataset_id=dataset_id)
         return jsonify(stats), 200
-    except FileNotFoundError as exc:
+    except DatasetNotFoundError as exc:
         return jsonify({"error": str(exc)}), 404
-    except Exception as exc:
-        return jsonify({"error": f"Failed to compute dataset statistics: {exc}"}), 500
 
 
 @dataset_bp.post("/upload")

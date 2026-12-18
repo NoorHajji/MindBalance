@@ -12,6 +12,10 @@ from werkzeug.security import check_password_hash, generate_password_hash
 EMAIL_PATTERN = re.compile(r"^[^\s@]+@[^\s@]+\.[^\s@]+$")
 
 
+class RegistrationValidationError(ValueError):
+    """Invalid account registration details."""
+
+
 def _database_path() -> Path:
     return Path(current_app.config["AUTH_DATABASE_PATH"])
 
@@ -40,9 +44,9 @@ def _ensure_table() -> None:
 def register_user(email: str, password: str) -> dict:
     normalized_email = email.strip().lower()
     if len(normalized_email) > 254 or not EMAIL_PATTERN.fullmatch(normalized_email):
-        raise ValueError("Enter a valid email address.")
+        raise RegistrationValidationError("Enter a valid email address.")
     if len(password) < 8 or len(password) > 128:
-        raise ValueError("Password must be between 8 and 128 characters.")
+        raise RegistrationValidationError("Password must be between 8 and 128 characters.")
 
     _ensure_table()
     try:
@@ -53,7 +57,7 @@ def register_user(email: str, password: str) -> dict:
             )
             return {"id": cursor.lastrowid, "email": normalized_email}
     except sqlite3.IntegrityError as error:
-        raise ValueError("An account with this email already exists.") from error
+        raise RegistrationValidationError("An account with this email already exists.") from error
 
 
 def authenticate_user(email: str, password: str) -> dict | None:
