@@ -1,0 +1,22 @@
+.age-range-warning {
+  display: flex;
+  align-items: flex-start;
+  gap: 0.55rem;
+  padding: 0.65rem 0.8rem;
+  border: 1px solid #edcf9b;
+  border-radius: 12px;
+  background: #fff8eb;
+  color: #80521a;
+  font-size: 0.82rem;
+  line-height: 1.5;
+  overflow-wrap: anywhere;
+}
+
+.age-range-warning svg { flex-shrink: 0; margin-top: 0.1rem; }
+.age-range-warning p { margin: 0.2rem 0 0; }
+
+:root[data-theme='dark'] .age-range-warning {
+  background: #382d25;
+  border-color: #85633c;
+  color: #f4d49b;
+}

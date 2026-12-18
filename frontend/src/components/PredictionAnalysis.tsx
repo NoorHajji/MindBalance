@@ -64,11 +64,15 @@ export function getAdvice(result: PredictionResponse) {
   ];
 }
 
+export const unavailableProbabilities = 'Prediction probabilities are unavailable for this model.';
+
 export function ProbabilityCards({ result }: { result: PredictionResponse }) {
+  const probabilities = result.probabilities;
+  if (!probabilities?.length) return <p className="wb-muted">{unavailableProbabilities}</p>;
   return (
     <ul className="wb-probabilities">
       {classLabels.map((label, index) => {
-        const probability = result.probabilities.find(({ class_id }) => class_id === index)?.probability;
+        const probability = probabilities.find(({ class_id }) => class_id === index)?.probability;
         return <li key={label} className="wb-probability" data-level={label.toLowerCase()} data-selected={result.class_id === index}>
           <div className="wb-probability-top"><strong>{label}</strong><span>{probability == null ? 'Unavailable' : formatProbability.format(probability)}</span></div>
           <div className="wb-track" aria-hidden="true">{probability != null && <span style={{ width: `${probability * 100}%` }} />}</div>
@@ -136,7 +140,7 @@ export default function PredictionAnalysis({ result }: { result: PredictionRespo
     .filter(({ method, value }) => method === 'permutation' && Number.isFinite(value))
     .sort((a, b) => b.value - a.value);
   const maxImportance = Math.max(0, ...importance.map(({ value }) => Math.abs(value)));
-  const topScores = result.probabilities.map(({ probability }) => probability).sort((a, b) => b - a);
+  const topScores = (result.probabilities ?? []).map(({ probability }) => probability).sort((a, b) => b - a);
   const closeScores = topScores.length >= 2 && topScores[0] - topScores[1] <= 0.1;
   const advice = getAdvice(result);
   const test = evaluation.value?.test;

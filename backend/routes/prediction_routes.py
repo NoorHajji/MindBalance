@@ -2,6 +2,7 @@
 
 from flask import Blueprint, jsonify, request
 
+from backend.services.model_service import ModelNotFoundError
 from backend.services.prediction_service import run_prediction
 from backend.services.validation_service import validate_prediction_payload
 
@@ -26,13 +27,5 @@ def predict():
     try:
         result = run_prediction(validated_df, metadata)
         return jsonify(result), 200
-    except KeyError as exc:
-        return jsonify({
-            'error': 'Model not found.',
-            'details': str(exc),
-        }), 404
-    except Exception as exc:
-        return jsonify({
-            'error': 'Prediction execution failed.',
-            'details': str(exc),
-        }), 500
+    except ModelNotFoundError:
+        return jsonify({'error': 'Model not found.'}), 404

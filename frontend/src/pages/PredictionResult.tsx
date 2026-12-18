@@ -5,7 +5,8 @@ import '@fontsource/poppins/latin-400.css';
 import '@fontsource/poppins/latin-500.css';
 import '@fontsource/poppins/latin-600.css';
 import '@fontsource/poppins/latin-700.css';
-import { categoryCopy, disclaimer, formatProbability, getAdvice, formatSubmittedInputs, ProbabilityCards } from '../components/PredictionAnalysis';
+import { categoryCopy, disclaimer, formatProbability, getAdvice, formatSubmittedInputs, ProbabilityCards, unavailableProbabilities } from '../components/PredictionAnalysis';
+import AgeRangeWarning from '../components/AgeRangeWarning';
 import PredictionIllustration from '../components/PredictionIllustration';
 import { isMockApi } from '../services/api';
 import type { PredictionResponse } from '../types/api';
@@ -16,9 +17,9 @@ function saveResult(result: PredictionResponse) {
     result.is_mock ? 'MindBalance demo result' : 'MindBalance digital well-being result',
     `Predicted category: ${result.label}`,
     '',
-    ...(result.probabilities.length
+    ...(result.probabilities?.length
       ? result.probabilities.map(({ label, probability }) => `${label}: ${formatProbability.format(probability)}`)
-      : ['Class probabilities are unavailable.']),
+      : [unavailableProbabilities]),
     '',
     'Suggested well-being goals',
     ...getAdvice(result).map(({ goal }) => `- ${goal}`),
@@ -55,7 +56,7 @@ function CategoryGauge({ result }: { result: PredictionResponse }) {
 
 export default function PredictionResult() {
   const location = useLocation();
-  const state = location.state as { prediction?: PredictionResponse } | null;
+  const state = location.state as { prediction?: PredictionResponse; submittedAge?: number } | null;
   const result = state?.prediction?.is_mock === isMockApi ? state?.prediction : undefined;
   const titleRef = useRef<HTMLHeadingElement>(null);
 
@@ -63,7 +64,8 @@ export default function PredictionResult() {
     titleRef.current?.focus({ preventScroll: true });
   }, [location.key]);
 
-  const probability = result?.probabilities.find(({ class_id }) => class_id === result.class_id)?.probability;
+  const submittedAge = state?.submittedAge ?? Number(result?.inputs?.find(({ label }) => label.toLowerCase() === 'age')?.value.replace(/\s+years?$/i, ''));
+  const probability = result?.probabilities?.find(({ class_id }) => class_id === result.class_id)?.probability;
 
   return (
     <article className="prediction-result">
@@ -76,16 +78,18 @@ export default function PredictionResult() {
 
           {result ? <>
             {result.is_mock && <p className="wb-demo">Demo result · Mock API</p>}
-            <section className="wb-hero wb-panel" aria-labelledby="wb-category">
-              <CategoryGauge key={location.key} result={result} />
+            <section className="wb-hero wb-panel" data-probabilities={Boolean(result.probabilities?.length)} aria-labelledby="wb-category">
+              {result.probabilities?.length ? <CategoryGauge key={location.key} result={result} /> : null}
               <div className="wb-category-summary">
                 <p className="wb-category-caption">Predicted category</p>
                 <h2 id="wb-category" className="wb-category" data-level={result.label.toLowerCase()}>{result.label}</h2>
-                <p className="wb-probability-caption">{probability == null ? 'Category probability unavailable'
-                  : `${formatProbability.format(probability)} model probability for ${result.label}`}</p>
+                {probability != null && <p className="wb-probability-caption">
+                  {formatProbability.format(probability)} model probability for {result.label}</p>}
                 <p className="wb-copy">{categoryCopy[result.label]}</p>
               </div>
             </section>
+
+            <AgeRangeWarning age={submittedAge} />
 
             <div className="prediction-details">
               <section className="wb-panel prediction-card" aria-labelledby="wb-probabilities">

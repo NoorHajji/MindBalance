@@ -2,8 +2,13 @@
 
 from pathlib import Path
 import joblib
+import logging
 
 from backend.config import EXPECTED_MODELS, FEATURE_SETS, MODEL_SEARCH_DIRS
+
+
+class ModelNotFoundError(KeyError):
+    """Requested model variant is not loaded."""
 
 
 class ModelRegistry:
@@ -39,7 +44,10 @@ class ModelRegistry:
                     self._models[(model_key, feature_set)] = pipeline
                     self._paths[(model_key, feature_set)] = file_path
                 except Exception as exc:
-                    self._load_errors[str(file_path)] = str(exc)
+                    self._load_errors[file_path.name] = 'Model artifact could not be loaded.'
+                    logging.getLogger(__name__).error(
+                        'Model artifact load failed: %s (%s)', file_path.name, type(exc).__name__
+                    )
 
     @staticmethod
     def _parse_filename(stem):
@@ -56,7 +64,7 @@ class ModelRegistry:
         key = (model_name.lower(), feature_set.lower())
         if key not in self._models:
             available = [f'{m} ({fs})' for (m, fs) in sorted(self._models.keys())]
-            raise KeyError(
+            raise ModelNotFoundError(
                 f"Model '{model_name}' with feature set '{feature_set}' is not loaded. "
                 f'Available models: {available}'
             )

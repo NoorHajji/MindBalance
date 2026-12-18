@@ -2,7 +2,7 @@
 
 from flask import Blueprint, jsonify, request, session
 
-from backend.services.auth_service import authenticate_user, get_user, register_user
+from backend.services.auth_service import RegistrationValidationError, authenticate_user, get_user, register_user
 
 auth_bp = Blueprint("auth", __name__, url_prefix="/api/auth")
 
@@ -26,7 +26,7 @@ def register():
     email, password = credentials
     try:
         user = register_user(email, password)
-    except ValueError as validation_error:
+    except RegistrationValidationError as validation_error:
         return jsonify({"error": str(validation_error)}), 400
     session.clear()
     session["user_id"] = user["id"]

@@ -95,6 +95,7 @@ body:has(.prediction-result) {
   border-radius: 20px;
   box-shadow: 0 6px 18px rgb(91 33 182 / 5%);
 }
+.wb-hero[data-probabilities="false"] { grid-template-columns: 1fr; }
 .wb-hero {
   display: grid;
   grid-template-columns: minmax(0, 0.9fr) minmax(0, 1fr);

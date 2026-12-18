@@ -27,6 +27,10 @@ DEFAULT_DATASET_ID = "default"
 ALLOWED_EXTENSIONS = {".csv"}
 
 
+class DatasetNotFoundError(FileNotFoundError):
+    """The requested dataset is unavailable."""
+
+
 def _ensure_uploads_dir() -> Path:
     UPLOADS_DIR.mkdir(parents=True, exist_ok=True)
     return UPLOADS_DIR
@@ -75,7 +79,7 @@ def resolve_dataset_path(dataset_id: str | None = None) -> tuple[str, Path]:
     """Resolve a dataset ID ('default' or uploaded filename) to a verified file path."""
     if not dataset_id or dataset_id == DEFAULT_DATASET_ID:
         if not RAW_DATASET_PATH.exists():
-            raise FileNotFoundError(f"Default dataset not found at {RAW_DATASET_PATH}")
+            raise DatasetNotFoundError("Default dataset not found.")
         return DEFAULT_DATASET_ID, RAW_DATASET_PATH
 
     filename = secure_filename(dataset_id)
@@ -83,7 +87,7 @@ def resolve_dataset_path(dataset_id: str | None = None) -> tuple[str, Path]:
     candidate = directory / filename
     if (filename != dataset_id or not _is_allowed_csv(filename)
             or not candidate.is_file() or candidate.resolve().parent != directory):
-        raise FileNotFoundError(f"Dataset '{dataset_id}' not found.")
+        raise DatasetNotFoundError("Dataset not found.")
     return filename, candidate
 
 

@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
+import AgeRangeWarning from '../components/AgeRangeWarning';
 import { ApiError } from '../services/api';
 import { predictAssessment } from '../services/predictionService';
 // @ts-ignore
@@ -185,7 +186,7 @@ export default function Prediction() {
         Most_Used_Platform: formData.platform,
         Sleep_Hours_Per_Night: sleep,
       });
-      if (active.current) navigate('/prediction-result', { state: { prediction } });
+      if (active.current) navigate('/prediction-result', { state: { prediction, submittedAge: Number(formData.age) } });
     } catch (failure) {
       if (active.current) {
         const message = failure instanceof Error ? failure.message : 'Could not get a prediction.';
@@ -422,15 +423,18 @@ export default function Prediction() {
                     </span>
                     Age
                   </label>
-                  <input
-                    type="number"
-                    min={1}
-                    max={120}
-                    className="pred-input"
-                    placeholder="Enter your age"
-                    value={formData.age}
-                    onChange={(e) => handleChange('age', e.target.value)}
-                  />
+                  <div className="pred-field-group">
+                    <input
+                      type="number"
+                      min={1}
+                      max={120}
+                      className="pred-input"
+                      placeholder="Enter your age"
+                      value={formData.age}
+                      onChange={(e) => handleChange('age', e.target.value)}
+                    />
+                    <AgeRangeWarning age={Number(formData.age)} />
+                  </div>
                 </div>
 
                 <div className="pred-row">

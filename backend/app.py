@@ -3,8 +3,10 @@
 import os
 import secrets
 from pathlib import Path
+from uuid import uuid4
+from werkzeug.exceptions import HTTPException
 
-from flask import Flask, jsonify
+from flask import Flask, jsonify, request
 from flask_cors import CORS
 
 from backend.config import CORS_ORIGINS
@@ -45,6 +47,28 @@ def create_app():
     @app.errorhandler(405)
     def method_not_allowed(_error):
         return jsonify({'error': 'Method not allowed.'}), 405
+
+    @app.errorhandler(Exception)
+    def unexpected_error(error):
+        if isinstance(error, HTTPException) and error.code < 500:
+            return error
+        request_id = uuid4().hex
+        # Record code locations and exception type only; no messages, locals,
+        # request body, headers, credentials, or filesystem paths.
+        frames = []
+        traceback = error.__traceback__
+        while traceback is not None:
+            code = traceback.tb_frame.f_code
+            frames.append(f'{Path(code.co_filename).name}:{traceback.tb_lineno}:{code.co_name}')
+            traceback = traceback.tb_next
+        app.logger.error(
+            'Internal error request_id=%s endpoint=%s type=%s frames=%s',
+            request_id, request.endpoint, type(error).__name__, ' -> '.join(frames),
+        )
+        return jsonify({
+            'error': 'An internal server error occurred. Please try again later.',
+            'request_id': request_id,
+        }), 500
 
     return app
 

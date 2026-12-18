@@ -1,7 +1,9 @@
 """Prediction execution and response formatting service."""
 
+import math
+
 from backend.config import EXPECTED_MODELS
-from backend.preprocessing import CLASS_NAMES, TARGET_LABELS
+from backend.preprocessing import CLASS_NAMES
 from backend.services.model_service import model_registry
 
 
@@ -65,6 +67,39 @@ def _format_factors_and_inputs(raw_inputs):
     return formatted_inputs, factors
 
 
+def _class_probabilities(pipeline, validated_df):
+    """Return only validated estimator probabilities, in project class order."""
+    predict_proba = getattr(pipeline, 'predict_proba', None)
+    if not callable(predict_proba):
+        return None
+
+    classes = getattr(pipeline, 'classes_', None)
+    if classes is None:
+        return None
+    scores = predict_proba(validated_df)[0]
+    if len(classes) != len(scores) or len(classes) != len(CLASS_NAMES):
+        return None
+
+    probabilities = {}
+    for cls_id, score in zip(classes, scores):
+        if cls_id not in CLASS_NAMES or cls_id in probabilities:
+            return None
+        try:
+            value = float(score)
+        except (TypeError, ValueError, OverflowError):
+            return None
+        if not math.isfinite(value) or not 0 <= value <= 1:
+            return None
+        probabilities[cls_id] = value
+
+    if not math.isclose(sum(probabilities.values()), 1.0, abs_tol=0.001):
+        return None
+    return [
+        {'label': label, 'probability': round(probabilities[class_id], 4)}
+        for class_id, label in CLASS_NAMES.items()
+    ]
+
+
 def run_prediction(validated_df, metadata):
     """Run inference on validated DataFrame and return Frontend-compatible dict."""
     model_key = metadata['model_name']
@@ -76,22 +111,7 @@ def run_prediction(validated_df, metadata):
     pred_idx = int(pipeline.predict(validated_df)[0])
     predicted_label = CLASS_NAMES.get(pred_idx, str(pred_idx))
 
-    # Extract class probabilities for Low, Moderate, High
-    prob_map = {label: 0.0 for label in TARGET_LABELS}
-    if hasattr(pipeline, 'predict_proba'):
-        probs = pipeline.predict_proba(validated_df)[0]
-        classes = getattr(pipeline, 'classes_', list(range(len(probs))))
-        for cls_id, prob in zip(classes, probs):
-            label = CLASS_NAMES.get(int(cls_id), str(cls_id))
-            if label in prob_map:
-                prob_map[label] = round(float(prob), 4)
-    else:
-        prob_map[predicted_label] = 1.0
-
-    probabilities = [
-        {'label': label, 'probability': prob_map[label]}
-        for label in TARGET_LABELS
-    ]
+    probabilities = _class_probabilities(pipeline, validated_df)
 
     display_model = f"{EXPECTED_MODELS.get(model_key, model_key.replace('_', ' ').title())} ({feature_set.capitalize()})"
     formatted_inputs, factors = _format_factors_and_inputs(raw_inputs)
