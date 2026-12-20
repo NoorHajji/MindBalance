@@ -176,7 +176,17 @@ def _archived_cv(fold_rows, model_name, feature_set, stage):
 def _read_visualizations():
     archive = _read_json_safe(COMPARISON_DIR / "holdout_visualizations.json") or {}
     dataset_hash = archive.get("provenance", {}).get("dataset_sha256")
-    if dataset_hash != sha256(RAW_DATASET_PATH.read_bytes()).hexdigest():
+    dataset_bytes = RAW_DATASET_PATH.read_bytes()
+    # Git may check out the same CSV as LF on Linux or CRLF on Windows.
+    # Accept only byte-identical content or those exact newline representations.
+    # Keep rejecting any changed data rather than bypassing archive provenance.
+    lf_bytes = dataset_bytes.replace(b"\r\n", b"\n")
+    equivalent_hashes = {
+        sha256(dataset_bytes).hexdigest(),
+        sha256(lf_bytes).hexdigest(),
+        sha256(lf_bytes.replace(b"\n", b"\r\n")).hexdigest(),
+    }
+    if dataset_hash not in equivalent_hashes:
         return {}
     return archive.get("models", {})
 

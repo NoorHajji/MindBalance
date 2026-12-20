@@ -448,3 +448,114 @@
 .eval-roc { display: block; width: 100%; max-width: 30rem; height: auto; }
 .eval-parameters { white-space: pre-wrap; overflow-wrap: anywhere; }
 .eval-mid-grid > .eval-panel { min-width: 0; }
+
+/* Keep the saved confusion-matrix plot and table together instead of
+   distributing the table to the bottom of the taller ROC panel. */
+.eval-confusion-panel,
+.eval-roc-panel {
+  justify-content: flex-start;
+}
+
+.eval-matrix-chart {
+  width: 100%;
+  max-width: 30rem;
+  margin: 0 auto;
+}
+
+.eval-matrix-grid {
+  display: grid;
+  grid-template-columns: minmax(4rem, 0.85fr) repeat(3, minmax(0, 1fr));
+  gap: clamp(0.35rem, 0.8vw, 0.6rem);
+  align-items: center;
+}
+
+.eval-matrix-predicted {
+  grid-column: 2 / -1;
+  text-align: center;
+  font-size: 0.82rem;
+  font-weight: 700;
+  color: #5b46b8;
+  padding-bottom: 0.25rem;
+}
+
+.eval-matrix-row {
+  display: contents;
+}
+
+.eval-matrix-actual,
+.eval-matrix-label {
+  font-size: clamp(0.72rem, 1.2vw, 0.86rem);
+  font-weight: 600;
+  color: #524c6e;
+}
+
+.eval-matrix-actual {
+  font-weight: 700;
+  color: #5b46b8;
+}
+
+.eval-matrix-column {
+  text-align: center;
+}
+
+.eval-matrix-cell {
+  display: grid;
+  place-items: center;
+  min-width: 0;
+  min-height: clamp(3.3rem, 5vw, 4.4rem);
+  border-radius: 12px;
+  border: 1px solid rgba(91, 70, 184, 0.11);
+  font-size: clamp(1rem, 2vw, 1.25rem);
+  font-weight: 750;
+  font-variant-numeric: tabular-nums;
+}
+
+.eval-matrix-legend {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 0.5rem;
+  margin-top: 0.8rem;
+  color: #64607d;
+  font-size: 0.75rem;
+  font-weight: 600;
+}
+
+.eval-matrix-gradient {
+  width: min(8rem, 40%);
+  height: 0.5rem;
+  border-radius: 999px;
+  background: linear-gradient(90deg, rgba(91, 70, 184, 0.1), #5b46b8);
+}
+
+@media (max-width: 480px) {
+  .eval-matrix-grid {
+    grid-template-columns: minmax(3.5rem, 0.85fr) repeat(3, minmax(0, 1fr));
+    gap: 0.3rem;
+  }
+
+  .eval-matrix-cell {
+    border-radius: 9px;
+  }
+}
+/* The four-column count table remains readable alongside the mobile heatmap. */
+@media (max-width: 480px) {
+  .eval-confusion-panel .eval-table {
+    font-size: 0.72rem;
+  }
+
+  .eval-confusion-panel .eval-table :is(th, td) {
+    padding: 0.55rem 0.3rem;
+    text-align: center;
+  }
+
+  .eval-confusion-panel .eval-table th:first-child {
+    white-space: normal;
+    text-align: left;
+  }
+
+  .eval-confusion-panel .eval-acc-badge {
+    font-size: inherit;
+    padding: 0.12rem 0.3rem;
+  }
+}

@@ -103,3 +103,54 @@ def test_results_use_only_saved_artifacts(client, monkeypatch):
     svm = client.get("/api/results/svm/reduced").get_json()
     assert len(svm["feature_importance"]) == 6
     assert all(row["method"] == "permutation" and row["std"] >= 0 for row in svm["feature_importance"])
+
+
+@pytest.mark.parametrize("newline", [b"\n", b"\r\n"], ids=["linux-lf", "windows-crlf"])
+def test_all_saved_charts_survive_dataset_checkout_line_endings(client, monkeypatch, tmp_path, newline):
+    from backend.services import results_service
+
+    data = results_service.RAW_DATASET_PATH.read_bytes().replace(b"\r\n", b"\n")
+    dataset = tmp_path / results_service.RAW_DATASET_PATH.name
+    dataset.write_bytes(data.replace(b"\n", newline))
+    monkeypatch.setattr(results_service, "RAW_DATASET_PATH", dataset)
+
+    expected_importance = {
+        ("naive_bayes", "full"): 0, ("naive_bayes", "reduced"): 0,
+        ("decision_tree", "full"): 27, ("decision_tree", "reduced"): 20,
+        ("random_forest", "full"): 27, ("random_forest", "reduced"): 20,
+        ("xgboost", "full"): 27, ("xgboost", "reduced"): 20,
+        ("svm", "full"): 0, ("svm", "reduced"): 6,
+    }
+    for (model, view), importance_count in expected_importance.items():
+        response = client.get(f"/api/results/{model}/{view}")
+        assert response.status_code == 200
+        detail = response.get_json()
+        matrix = detail["confusion_matrix"]
+        assert matrix["labels"] == ["Low", "Moderate", "High"]
+        assert len(matrix["matrix"]) == 3
+        assert all(len(row) == 3 for row in matrix["matrix"])
+        assert sum(sum(row) for row in matrix["matrix"]) == 212
+        curves = detail["roc_curves"]["curves"]
+        assert {curve["label"] for curve in curves} == {"Low", "Moderate", "High"}
+        assert all(len(curve["fpr"]) == len(curve["tpr"]) > 1 for curve in curves)
+        assert len(detail["feature_importance"] or []) == importance_count
+
+    comparison = client.get("/api/results/comparison").get_json()
+    assert comparison["total_entries"] == 10
+
+
+def test_changed_dataset_content_still_rejects_saved_charts(client, monkeypatch, tmp_path):
+    from backend.services import results_service
+
+    original = results_service.RAW_DATASET_PATH.read_bytes()
+    dataset = tmp_path / results_service.RAW_DATASET_PATH.name
+    # A changed header is a real byte-content change, not a newline conversion.
+    changed = original.replace(b"Student_ID", b"Student_Identifier", 1)
+    assert changed != original
+    dataset.write_bytes(changed)
+    monkeypatch.setattr(results_service, "RAW_DATASET_PATH", dataset)
+
+    detail = client.get("/api/results/svm/reduced").get_json()
+    assert detail["confusion_matrix"] is None
+    assert detail["roc_curves"] is None
+    assert detail["feature_importance"] is None

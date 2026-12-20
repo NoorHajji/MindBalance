@@ -19,6 +19,41 @@ const meanSd = (mean: number | null | undefined, sd: number | null | undefined) 
 const colors = ['#5b46b8', '#9b6ed7', '#a0408a'];
 const message = (error: unknown) => error instanceof Error ? error.message : 'Request failed.';
 
+function ConfusionMatrixChart({ matrix }: { matrix: number[][] }) {
+  const max = Math.max(1, ...matrix.flat());
+  return (
+    <figure className="eval-matrix-chart" role="img"
+      aria-label="Confusion matrix heatmap. Rows are actual classes, columns are predicted classes. Exact counts are also available in the table.">
+      <div className="eval-matrix-grid">
+        <span className="eval-matrix-predicted">Predicted class</span>
+        <span className="eval-matrix-actual">Actual class</span>
+        {classLabels.map((label) => <span key={label} className="eval-matrix-label eval-matrix-column">{label}</span>)}
+        {matrix.map((row, i) => (
+          <div key={classLabels[i]} className="eval-matrix-row">
+            <span className="eval-matrix-label">{classLabels[i]}</span>
+            {row.map((count, j) => {
+              const intensity = count / max;
+              return (
+                <div key={classLabels[j]} className="eval-matrix-cell"
+                  style={{
+                    backgroundColor: `rgba(91, 70, 184, ${0.1 + intensity * 0.9})`,
+                    color: intensity > 0.53 ? '#ffffff' : '#2c264a',
+                  }}
+                  title={`${classLabels[i]} actual, ${classLabels[j]} predicted: ${count}`}>
+                  {count}
+                </div>
+              );
+            })}
+          </div>
+        ))}
+      </div>
+      <figcaption className="eval-matrix-legend">
+        <span>0</span><span className="eval-matrix-gradient" aria-hidden="true" /><span>{max}</span>
+      </figcaption>
+    </figure>
+  );
+}
+
 export default function ModelEvaluation() {
   const navigate = useNavigate();
   const [params, setParams] = useSearchParams();
@@ -86,7 +121,8 @@ export default function ModelEvaluation() {
   const availability = selected ? (selected.available ? 'Available for prediction' : 'Prediction pipeline unavailable') : 'Pipeline availability unverified';
   const order = classLabels.map((_, index) => result?.class_order.indexOf(index as 0 | 1 | 2) ?? -1);
   const matrix = result?.confusion_matrix;
-  const matrixReady = matrix && order.every((index) => index >= 0 && matrix[index]?.length === 3);
+  const matrixReady = matrix && order.every((index) => index >= 0 && matrix[index]?.length === 3 &&
+    matrix[index].every((count) => Number.isInteger(count) && count >= 0));
   const roc = result?.roc?.filter((curve) => curve.fpr.length > 1 && curve.fpr.length === curve.tpr.length &&
     [...curve.fpr, ...curve.tpr].every((value) => Number.isFinite(value) && value >= 0 && value <= 1)) ?? [];
   const importance = result?.feature_importance?.filter(({ value }) => Number.isFinite(value)) ?? [];
@@ -223,16 +259,19 @@ export default function ModelEvaluation() {
                 ] as const).map(([label, key]) => <tr key={key}><td>{label}</td><td>{percent(result?.test?.[key] ?? summary?.test?.[key])}</td></tr>)}</tbody>
               </table></div>
             </section>
-            <section className="eval-panel">
+            <section className="eval-panel eval-confusion-panel">
               <h3 className="eval-panel-title">Confusion Matrix</h3>
-              {matrixReady ? <div className="eval-table-wrap"><table className="eval-table">
+              {matrixReady ? <>
+                <ConfusionMatrixChart matrix={order.map((row) => order.map((col) => matrix[row][col]))} />
+                <div className="eval-table-wrap"><table className="eval-table">
                 <thead><tr><th scope="col">Actual / Predicted</th>{classLabels.map((label) => <th scope="col" key={label}>{label}</th>)}</tr></thead>
                 <tbody>{order.map((row, i) => <tr key={row}><th scope="row">{classLabels[i]}</th>
                   {order.map((col) => <td key={col}>{row === col ? <span className="eval-acc-badge">{matrix[row][col]}</span> : matrix[row][col]}</td>)}
                 </tr>)}</tbody>
-              </table></div> : <p className="eval-note">No confusion matrix is available.</p>}
+              </table></div>
+              </> : <p className="eval-note">No confusion matrix is available.</p>}
             </section>
-            <section className="eval-panel">
+            <section className="eval-panel eval-roc-panel">
               <h3 className="eval-panel-title">Multiclass ROC Curves</h3>
               {roc.length ? <>
                 <svg viewBox="0 0 290 235" className="eval-roc" role="img" aria-label="One-vs-rest ROC curves">
